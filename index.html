@@ -1,0 +1,5272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Jarvis</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  :root {
+    --icon-size: clamp(42px, 4vw + 27px, 58px);
+    --icon-svg: clamp(18px, 2vw + 12px, 27px);
+    --pill-pad-x: clamp(14px, 2.4vw + 8px, 26px);
+    --pill-font: clamp(14.5px, 1.6vw + 10px, 18px);
+    --pill-svg: clamp(15px, 1.8vw + 10px, 22px);
+    --topbar-pad-x: clamp(12px, 3vw, 22px);
+    --topbar-pad-top: clamp(10px, 2.4vw, 18px);
+    --group-gap: clamp(6px, 1.2vw, 12px);
+
+    --input-height: clamp(50px, 5vw + 33px, 70px);
+    --input-pad-l: clamp(14px, 2.4vw + 8px, 26px);
+    --input-font: clamp(15px, 1.6vw + 11px, 19px);
+    --plus-icon-size: clamp(24px, 2.4vw + 16px, 34px);
+    --plus-icon-svg: clamp(25px, 2.8vw + 17px, 36px);
+    --mic-wave-size: clamp(36px, 3.6vw + 24px, 50px);
+    --mic-svg: clamp(19px, 2vw + 13px, 26px);
+    --wave-svg: clamp(17px, 1.8vw + 12px, 24px);
+    --bottombar-pad-x: clamp(10px, 2.8vw, 20px);
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #000000;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  /* ---------- DESKTOP GATE ---------- */
+  .coming-soon {
+    display: none;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    background: #000000;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .coming-soon p {
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.2px;
+    opacity: 0.85;
+  }
+
+  @media (min-width: 1025px) {
+    .app { display: none; }
+    .coming-soon { display: flex; }
+  }
+
+  @media (max-width: 1024px) {
+    .coming-soon { display: none; }
+  }
+
+  .app {
+    position: relative;
+    width: 100%;
+    max-width: 1024px;
+    margin: 0 auto;
+    height: 100vh;
+    height: 100dvh;
+    background: #000000;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- TOP BAR ---------- */
+  .topbar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--topbar-pad-top) var(--topbar-pad-x) 10px var(--topbar-pad-x);
+    flex-shrink: 0;
+  }
+
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: var(--group-gap);
+  }
+
+  .glass {
+    background: rgba(120, 120, 128, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.06),
+      0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+
+  .icon-btn {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .icon-btn svg {
+    width: var(--icon-svg);
+    height: var(--icon-svg);
+    display: block;
+  }
+
+  .plus-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(5px, 0.9vw, 8px);
+    height: var(--icon-size);
+    padding: 0 var(--pill-pad-x);
+    border-radius: 999px;
+  }
+
+  .plus-pill svg {
+    width: var(--pill-svg);
+    height: var(--pill-svg);
+    flex-shrink: 0;
+  }
+
+  .plus-pill span {
+    color: #ab9ff2;
+    font-size: var(--pill-font);
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    white-space: nowrap;
+  }
+
+  /* ---------- MAIN CONTENT (chat) ---------- */
+  .content {
+    flex: 1;
+    width: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px var(--bottombar-pad-x) 20px var(--bottombar-pad-x);
+    min-height: 100%;
+    justify-content: flex-end;
+  }
+
+  .msg-row {
+    display: flex;
+    width: 100%;
+  }
+
+  .msg-row.user {
+    justify-content: flex-end;
+  }
+
+  .msg-row.assistant {
+    justify-content: flex-start;
+  }
+
+  .msg-bubble {
+    max-width: 84%;
+    padding: 11px 16px;
+    border-radius: 20px;
+    font-size: var(--input-font);
+    line-height: 1.42;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    -webkit-touch-callout: none;
+    transition: border-radius 0.32s cubic-bezier(0.42, 0, 0.58, 1),
+                box-shadow 0.22s ease,
+                transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .msg-bubble.user {
+    background: #ffffff;
+    color: #0b0b0d;
+    border-bottom-right-radius: 6px;
+  }
+
+  .msg-bubble.assistant {
+    background: rgba(120, 120, 128, 0.24);
+    color: #ececec;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-bottom-left-radius: 6px;
+  }
+
+  .msg-bubble.error {
+    background: rgba(255, 69, 58, 0.16);
+    border: 1px solid rgba(255, 69, 58, 0.35);
+    color: #ffb4ae;
+  }
+
+  /* Lifted state while its context menu is open */
+  .msg-bubble.context-active {
+    position: relative;
+    z-index: 71;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+    transform: scale(1.035);
+  }
+
+  /* Momentarily selectable after "Select text" is chosen */
+  .msg-bubble.selectable {
+    -webkit-user-select: text;
+    user-select: text;
+    cursor: text;
+  }
+
+  /* Editing state: collapses into a single capsule shape,
+     losing the sharper "tail" corner, with a blue focus ring
+     and the same blue caret used in the composer. */
+  .msg-bubble.editing {
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.55), 0 10px 26px rgba(0, 0, 0, 0.4);
+    outline: none;
+    cursor: text;
+    caret-color: #0A84FF;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  .msg-bubble.typing {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 15px 18px;
+  }
+
+  .typing-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #c7c7cc;
+    opacity: 0.35;
+    animation: typingBounce 1.1s infinite ease-in-out;
+  }
+
+  .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  /* ---------- JARVIS "THINKING" BREATHING CIRCLE (bare, no bubble) ---------- */
+  .thinking-circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #c7c7cc;
+    box-shadow: 0 4px 20px rgba(199, 199, 204, 0.22);
+    animation: breatheCircle 1.6s ease-in-out infinite;
+  }
+
+  @keyframes breatheCircle {
+    0%, 100% { transform: scale(0.86); opacity: 0.55; }
+    50% { transform: scale(1.08); opacity: 1; }
+  }
+
+  /* ---------- TYPEWRITER CURSOR (Jarvis streaming reply) ---------- */
+  .type-cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    background: currentColor;
+    animation: cursorBlink 0.9s steps(1) infinite;
+  }
+
+  @keyframes cursorBlink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+
+  /* ---------- IN-BUBBLE TIMESTAMP / EDITED TAG (WhatsApp-style float) ---------- */
+  .msg-bubble::after {
+    content: "";
+    display: table;
+    clear: both;
+  }
+
+  .msg-meta-inline {
+    float: right;
+    margin-left: 8px;
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1px;
+    line-height: 1.3;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .msg-bubble.user .msg-meta-inline {
+    color: rgba(11, 11, 13, 0.45);
+  }
+
+  .msg-bubble.assistant .msg-meta-inline {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  .msg-meta-inline .edited-tag {
+    font-style: italic;
+    margin-right: 4px;
+  }
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: background 0.32s ease, opacity 0.32s ease;
+    will-change: opacity;
+    z-index: 10;
+  }
+
+  .sidebar-overlay.open {
+    background: rgba(0, 0, 0, 0.45);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(78%, 320px);
+    background: rgba(70, 70, 76, 0.06);
+    border-right: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    box-shadow:
+      inset -1px 0 0 rgba(255, 255, 255, 0.05),
+      6px 0 24px rgba(0, 0, 0, 0.4);
+    transform: translateX(-100%);
+    transition: transform 0.34s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
+    z-index: 11;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  /* ---------- SIDEBAR HEADER (avatar + greeting) ---------- */
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 18px 14px 18px;
+    flex-shrink: 0;
+  }
+
+  .sidebar-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(120, 120, 128, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  }
+
+  .sidebar-avatar svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+  }
+
+  .sidebar-greeting {
+    font-size: 15.5px;
+    font-weight: 590;
+    color: rgba(255, 255, 255, 0.92);
+    letter-spacing: -0.1px;
+    line-height: 1.3;
+  }
+
+  /* ---------- CHAT HISTORY ---------- */
+  .sidebar-section-title {
+    padding: 4px 18px 10px 18px;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.42);
+    flex-shrink: 0;
+  }
+
+  .sidebar-history {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    contain: content;
+    padding: 0 10px 16px 10px;
+  }
+
+  .sidebar-history-item {
+    padding: 10px 8px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .sidebar-history-item:active {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .history-item-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.88);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .history-item-time {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.4);
+    margin-top: 2px;
+  }
+
+  .sidebar-empty {
+    padding: 20px 8px;
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.4);
+    text-align: center;
+  }
+
+  /* ---------- SIDEBAR MENU (mockup items) ---------- */
+  .sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    padding: 2px 18px 14px 18px;
+    flex-shrink: 0;
+  }
+
+  .sidebar-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 0;
+    cursor: pointer;
+  }
+
+  .sidebar-menu-item svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  .sidebar-menu-item span {
+    font-size: 15px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .sidebar-menu-item:active span {
+    opacity: 0.6;
+  }
+
+  /* ---------- SIDEBAR FOOTER (+ New chat) ---------- */
+  .sidebar-footer {
+    flex-shrink: 0;
+    padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px)) 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .sidebar-new-chat {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 46px;
+    border: none;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #000000;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+
+  .sidebar-new-chat svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .sidebar-new-chat:active {
+    transform: scale(0.96);
+    opacity: 0.85;
+  }
+
+  .msg-bubble.msg-highlight {
+    animation: msgHighlightPulse 0.9s ease;
+  }
+
+  @keyframes msgHighlightPulse {
+    0% { box-shadow: 0 0 0 0 rgba(171, 159, 242, 0.55); }
+    100% { box-shadow: 0 0 0 0 rgba(171, 159, 242, 0); }
+  }
+
+  /* ---------- BOTTOM BAR ---------- */
+  .bottombar {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    padding: 8px var(--bottombar-pad-x) calc(14px + env(safe-area-inset-bottom, 0px)) var(--bottombar-pad-x);
+  }
+
+  /* ---------- ATTACH MENU (+ modal) ---------- */
+  .attach-menu {
+    position: absolute;
+    left: var(--bottombar-pad-x);
+    bottom: calc(var(--input-height) + 14px + env(safe-area-inset-bottom, 0px) + 12px);
+    min-width: 208px;
+    padding: 6px;
+    border-radius: 20px;
+    background: rgba(32, 32, 34, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(26px) saturate(160%);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 12px 32px rgba(0, 0, 0, 0.5);
+    transform-origin: bottom left;
+    transform: scale(0.86) translateY(8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.16s ease;
+    z-index: 25;
+  }
+
+  .attach-menu.open {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .attach-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    transition: background 0.15s ease;
+  }
+
+  .attach-item:active {
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .attach-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .attach-icon svg {
+    width: 19px;
+    height: 19px;
+    display: block;
+  }
+
+  .attach-item span {
+    color: #ececec;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.1px;
+    white-space: nowrap;
+  }
+
+  .attach-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.12);
+    margin: 6px 10px;
+  }
+
+  /* ---------- MANAGE LIBRARY SHEET ---------- */
+  .library-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 80;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s ease;
+  }
+
+  .library-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .library-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 72vh;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 26px 26px 0 0;
+    background: rgba(28, 28, 30, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: none;
+    backdrop-filter: blur(30px) saturate(160%);
+    -webkit-backdrop-filter: blur(30px) saturate(160%);
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
+    transform: translateY(100%);
+    transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .library-overlay.open .library-sheet {
+    transform: translateY(0);
+  }
+
+  .library-sheet-handle {
+    width: 36px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+    margin: 2px auto 14px;
+    flex-shrink: 0;
+  }
+
+  .library-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    flex-shrink: 0;
+  }
+
+  .library-sheet-title {
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .library-add-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: rgba(171, 159, 242, 0.16);
+    border: 1px solid rgba(171, 159, 242, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+
+  .library-add-btn:active {
+    transform: scale(0.9);
+    background: rgba(171, 159, 242, 0.26);
+  }
+
+  .library-add-btn svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .library-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 6px;
+  }
+
+  .library-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 6px;
+    border-radius: 14px;
+    transition: background 0.15s ease;
+  }
+
+  .library-row:active {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .library-row-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: rgba(171, 159, 242, 0.16);
+    border: 1px solid rgba(171, 159, 242, 0.32);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .library-row-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .library-row-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .library-row-name {
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .library-row-meta {
+    color: #9a9aa0;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .library-row-delete {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background: rgba(255, 59, 48, 0.14);
+    border: 1px solid rgba(255, 59, 48, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+
+  .library-row-delete:active {
+    transform: scale(0.88);
+    background: rgba(255, 59, 48, 0.26);
+  }
+
+  .library-row-delete svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .library-empty {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 5px;
+    padding: 36px 20px 30px;
+  }
+
+  .library-empty.show {
+    display: flex;
+  }
+
+  .library-empty span {
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .library-empty-sub {
+    color: #9a9aa0 !important;
+    font-size: 13px;
+    font-weight: 500 !important;
+  }
+
+  /* ============================================================
+     MUSIC — now-playing mini bar, import prompt, song picker
+     ============================================================ */
+  .now-playing-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-height: 0;
+    overflow: hidden;
+    padding: 0 var(--bottombar-pad-x);
+    opacity: 0;
+    transform: translateY(8px);
+    flex-shrink: 0;
+    transition: max-height 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+                opacity 0.22s ease,
+                transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+                padding 0.34s ease;
+  }
+
+  .now-playing-bar.visible {
+    max-height: 74px;
+    opacity: 1;
+    transform: translateY(0);
+    padding: 9px var(--bottombar-pad-x);
+  }
+
+  .now-playing-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: rgba(171, 159, 242, 0.16);
+    border: 1px solid rgba(171, 159, 242, 0.32);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .now-playing-eq {
+    display: flex;
+    align-items: flex-end;
+    gap: 2.5px;
+    height: 16px;
+  }
+
+  .now-playing-eq span {
+    width: 3px;
+    background: #ab9ff2;
+    border-radius: 2px;
+    height: 16px;
+    animation: eqBounce 0.9s ease-in-out infinite;
+  }
+
+  .now-playing-eq span:nth-child(1) { animation-delay: 0s; }
+  .now-playing-eq span:nth-child(2) { animation-delay: 0.2s; }
+  .now-playing-eq span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes eqBounce {
+    0%, 100% { height: 4px; }
+    50% { height: 16px; }
+  }
+
+  .now-playing-bar.paused .now-playing-eq span {
+    animation-play-state: paused;
+    height: 4px;
+  }
+
+  .now-playing-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .now-playing-title {
+    color: #ffffff;
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .now-playing-sub {
+    color: #9a9aa0;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .now-playing-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+
+  .now-playing-btn:active {
+    transform: scale(0.9);
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  .now-playing-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Tappable "Import Music" action bubble, styled like a compact assistant reply */
+  .song-action-bubble {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 18px 11px 14px;
+    border-radius: 18px;
+    background: rgba(171, 159, 242, 0.14);
+    border: 1px solid rgba(171, 159, 242, 0.35);
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+
+  .song-action-bubble:active {
+    transform: scale(0.97);
+    background: rgba(171, 159, 242, 0.22);
+  }
+
+  .song-action-bubble span {
+    color: #ab9ff2;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+  }
+
+  .song-action-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .song-action-icon svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Song picker card — shown when the request is ambiguous */
+  .song-picker-bubble {
+    max-width: 84%;
+    padding: 6px;
+    border-radius: 20px;
+    background: rgba(120, 120, 128, 0.24);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+  }
+
+  .song-picker-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .song-picker-item:active,
+  .song-picker-item.selected {
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .song-picker-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: rgba(171, 159, 242, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .song-picker-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .song-picker-name {
+    color: #ececec;
+    font-size: 14.5px;
+    font-weight: 500;
+    letter-spacing: -0.1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Rest state: plus sits flush inside the same silhouette as the
+     capsule — one continuous shape, no gap, no seam.
+     Budded state (on focus/click): it splits off into its own
+     circle, capsule's right edge stays put, left edge eases over. */
+  .plus-standalone {
+    width: var(--input-height);
+    height: var(--input-height);
+    background: rgba(120, 120, 128, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-right: none;
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    border-top-left-radius: 999px;
+    border-bottom-left-radius: 999px;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-right: 0;
+    transition:
+      margin-right 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      border-radius 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+      border-color 0.24s ease,
+      box-shadow 0.24s ease;
+  }
+
+  .plus-standalone svg {
+    width: var(--plus-icon-svg);
+    height: var(--plus-icon-svg);
+    flex-shrink: 0;
+  }
+
+  .bottombar.budded .plus-standalone {
+    margin-right: clamp(8px, 1.4vw, 12px);
+    border-top-right-radius: 999px;
+    border-bottom-right-radius: 999px;
+    border-right: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 4px 14px rgba(0, 0, 0, 0.45);
+  }
+
+  .input-pill {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    height: var(--input-height);
+    background: rgba(120, 120, 128, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-left: none;
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    border-top-right-radius: 999px;
+    border-bottom-right-radius: 999px;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    padding: 0 clamp(6px, 1vw, 10px) 0 var(--input-pad-l);
+    gap: clamp(8px, 1.6vw, 14px);
+    transition: border-radius 0.3s cubic-bezier(0.42, 0, 0.58, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+  }
+
+  .bottombar.budded .input-pill {
+    border-top-left-radius: 999px;
+    border-bottom-left-radius: 999px;
+    border-left: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 4px 14px rgba(0, 0, 0, 0.45);
+  }
+
+  .text-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: transparent;
+    font-size: var(--input-font);
+    font-family: inherit;
+    letter-spacing: -0.1px;
+    caret-color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    position: relative;
+  }
+
+  .text-input::placeholder {
+    color: #8e8e93;
+    -webkit-text-fill-color: #8e8e93;
+    opacity: 1;
+  }
+
+  .text-input::-webkit-input-placeholder {
+    color: #8e8e93;
+    -webkit-text-fill-color: #8e8e93;
+    opacity: 1;
+  }
+
+  .text-input::-moz-placeholder {
+    color: #8e8e93;
+    opacity: 1;
+  }
+
+  .text-input:-ms-input-placeholder {
+    color: #8e8e93;
+  }
+
+  .input-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* Independent display layer: shows typed text.
+     Fully separate from the real input, so nothing ever
+     shares its space with the native caret. */
+  .display-text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    color: #ececec;
+    font-size: var(--input-font);
+    font-family: inherit;
+    letter-spacing: -0.1px;
+    white-space: pre;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .caret-mirror {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    white-space: pre;
+    font-size: var(--input-font);
+    font-family: inherit;
+    letter-spacing: -0.1px;
+  }
+
+  .custom-caret {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 2px;
+    height: 1.15em;
+    background: #0A84FF;
+    border-radius: 999px;
+    transform: translateY(-50%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .custom-caret.blink {
+    animation: caretBlink 1s step-end infinite;
+  }
+
+  @keyframes caretBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  .voice-controls {
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 1.6vw, 14px);
+    flex-shrink: 0;
+  }
+
+  .mic-icon {
+    width: var(--mic-wave-size);
+    height: var(--mic-wave-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .mic-icon svg {
+    width: var(--mic-svg);
+    height: var(--mic-svg);
+  }
+
+  .wave-btn {
+    width: var(--mic-wave-size);
+    height: var(--mic-wave-size);
+    border-radius: 999px;
+    background: #0A84FF;
+    border: none;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .wave-btn svg {
+    width: var(--wave-svg);
+    height: var(--wave-svg);
+  }
+
+  /* ---------- SEND / UPLOAD BUTTON (replaces waveform while typing) ---------- */
+  .send-btn {
+    width: var(--mic-wave-size);
+    height: var(--mic-wave-size);
+    border-radius: 999px;
+    background: #ffffff;
+    border: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0;
+    cursor: pointer;
+    transform: scale(0.8);
+    opacity: 0;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease;
+  }
+
+  .send-btn.visible {
+    display: flex;
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  .send-btn svg {
+    width: var(--wave-svg);
+    height: var(--wave-svg);
+  }
+
+  .send-btn:active {
+    transform: scale(0.9);
+  }
+
+  /* ---------- MESSAGE CONTEXT MENU (long-press) ---------- */
+  .msg-context-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: background 0.24s ease, opacity 0.24s ease, backdrop-filter 0.24s ease;
+    z-index: 70;
+  }
+
+  .msg-context-backdrop.open {
+    background: rgba(0, 0, 0, 0.38);
+    backdrop-filter: blur(7px) saturate(150%);
+    -webkit-backdrop-filter: blur(7px) saturate(150%);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .msg-context-menu {
+    position: fixed;
+    min-width: 226px;
+    max-width: 78vw;
+    padding: 6px 0 8px 0;
+    border-radius: 26px;
+    background: rgba(28, 28, 30, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 22px 50px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    transform: scale(0.85);
+    transform-origin: top right;
+    pointer-events: none;
+    transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.16s ease;
+    z-index: 72;
+  }
+
+  .msg-context-menu.open {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+
+  .msg-context-timestamp {
+    color: #8e8e93;
+    font-size: 14.5px;
+    font-weight: 500;
+    padding: 12px 20px 10px 20px;
+  }
+
+  .msg-context-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px 20px;
+    transition: background 0.12s ease;
+  }
+
+  .msg-context-item:active {
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .msg-context-icon {
+    width: 25px;
+    height: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .msg-context-icon svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .msg-context-item span {
+    color: #ffffff;
+    font-size: 17.5px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  .msg-context-item.destructive span {
+    color: #FF453A;
+  }
+
+  /* ---------- CUSTOM TOAST ---------- */
+  .app-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--input-height) + 34px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%) translateY(10px);
+    background: rgba(44, 44, 46, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    color: #ffffff;
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    padding: 11px 22px;
+    border-radius: 999px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 90;
+    max-width: 82vw;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ============================================================
+     CUSTOM CAMERA OVERLAY
+     ============================================================ */
+  .camera-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    background: #000;
+    opacity: 0;
+    transform: scale(1.03);
+    pointer-events: none;
+    transition: opacity 0.32s cubic-bezier(0.4,0,0.2,1), transform 0.36s cubic-bezier(0.16,1,0.3,1);
+    overflow: hidden;
+  }
+  .camera-overlay.open {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+
+  .camera-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .camera-viewport {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background: #050505;
+    touch-action: none;
+    --portrait-blur: 14px;
+    --portrait-rx: 34%;
+    --portrait-ry: 42%;
+    --portrait-cx: 50%;
+    --portrait-cy: 45%;
+    --portrait-mask-cx: 50%;
+    --portrait-mask-cy: 45%;
+  }
+
+  .camera-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: filter 0.4s cubic-bezier(0.4,0,0.2,1), transform 0.4s cubic-bezier(0.4,0,0.2,1);
+    background: #000;
+  }
+
+  .camera-video-blur {
+    opacity: 0;
+    filter: blur(0px);
+    -webkit-mask-image: radial-gradient(ellipse var(--portrait-rx) var(--portrait-ry) at var(--portrait-mask-cx) var(--portrait-mask-cy), transparent 0%, transparent 52%, rgba(0,0,0,0.5) 72%, rgba(0,0,0,0.98) 100%);
+    mask-image: radial-gradient(ellipse var(--portrait-rx) var(--portrait-ry) at var(--portrait-mask-cx) var(--portrait-mask-cy), transparent 0%, transparent 52%, rgba(0,0,0,0.5) 72%, rgba(0,0,0,0.98) 100%);
+    transition: opacity 0.55s cubic-bezier(0.4,0,0.2,1), filter 0.55s cubic-bezier(0.4,0,0.2,1);
+    pointer-events: none;
+  }
+
+  .camera-viewport.facing-user .camera-video,
+  .camera-viewport.facing-user .camera-video-blur {
+    transform: scaleX(-1);
+  }
+
+  .camera-viewport.mode-portrait .camera-video-blur {
+    opacity: 1;
+    filter: blur(var(--portrait-blur)) saturate(1.1) brightness(1.03);
+  }
+
+  .camera-viewport.mode-transitioning .camera-video,
+  .camera-viewport.mode-transitioning .camera-video-blur {
+    filter: blur(9px) saturate(1.15);
+    transform: scale(1.035);
+  }
+  .camera-viewport.facing-user.mode-transitioning .camera-video,
+  .camera-viewport.facing-user.mode-transitioning .camera-video-blur {
+    transform: scaleX(-1) scale(1.035);
+  }
+
+  .mode-ripple {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.35), rgba(255,255,255,0) 60%);
+    opacity: 0;
+    pointer-events: none;
+    mix-blend-mode: overlay;
+  }
+  .camera-viewport.mode-transitioning .mode-ripple {
+    animation: modeRipple 0.5s ease-out;
+  }
+  @keyframes modeRipple {
+    0% { opacity: 0; transform: scale(0.7); }
+    35% { opacity: 0.9; }
+    100% { opacity: 0; transform: scale(1.4); }
+  }
+
+  .camera-focus-mask {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .camera-viewport.mode-portrait .camera-focus-mask { opacity: 1; }
+  .camera-focus-mask::before {
+    content: '';
+    position: absolute;
+    left: var(--portrait-cx);
+    top: var(--portrait-cy);
+    width: 62%;
+    height: 46%;
+    transform: translate(-50%, -50%);
+    border: 1.5px solid rgba(255, 255, 255, 0.55);
+    border-radius: 50%;
+    transition: left 0.32s cubic-bezier(0.4,0,0.2,1), top 0.32s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .focus-reticle {
+    position: absolute;
+    width: 76px;
+    height: 76px;
+    margin-left: -38px;
+    margin-top: -38px;
+    border: 1.5px solid #FFD60A;
+    border-radius: 6px;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 4;
+  }
+  .focus-reticle.show {
+    animation: focusPulse 0.72s cubic-bezier(0.4,0,0.2,1);
+  }
+  @keyframes focusPulse {
+    0% { opacity: 0; transform: scale(1.4); }
+    16% { opacity: 1; transform: scale(1); }
+    78% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.94); }
+  }
+
+  .camera-grid {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .camera-viewport.show-grid .camera-grid { opacity: 1; }
+  .camera-grid span {
+    position: absolute;
+    background: rgba(255,255,255,0.35);
+  }
+  .camera-grid span:nth-child(1) { left: 33.33%; top: 0; width: 1px; height: 100%; }
+  .camera-grid span:nth-child(2) { left: 66.66%; top: 0; width: 1px; height: 100%; }
+  .camera-grid span:nth-child(3) { top: 33.33%; left: 0; height: 1px; width: 100%; }
+  .camera-grid span:nth-child(4) { top: 66.66%; left: 0; height: 1px; width: 100%; }
+
+  .pano-guide {
+    position: absolute;
+    left: 0; right: 0;
+    top: 14%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .camera-viewport.mode-pano .pano-guide {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .pano-track {
+    position: relative;
+    width: min(78%, 420px);
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.22);
+  }
+  .pano-progress {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0%;
+    border-radius: 999px;
+    background: #FFD60A;
+    transition: width 0.05s linear;
+  }
+  .pano-arrow {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 22px;
+    height: 22px;
+    transform: translate(-50%, -50%);
+    animation: panoArrowBob 1.1s ease-in-out infinite;
+  }
+  @keyframes panoArrowBob {
+    0%, 100% { transform: translate(-50%, -50%) translateX(0); }
+    50% { transform: translate(-50%, -50%) translateX(6px); }
+  }
+  .pano-hint {
+    color: rgba(255,255,255,0.85);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -0.1px;
+    background: rgba(0,0,0,0.35);
+    padding: 5px 12px;
+    border-radius: 999px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .camera-flash-strobe {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .camera-flash-strobe.flash {
+    animation: strobe 0.28s ease-out;
+  }
+  @keyframes strobe {
+    0% { opacity: 0; }
+    18% { opacity: 0.85; }
+    100% { opacity: 0; }
+  }
+
+  .camera-permission {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+    padding: 32px;
+    text-align: center;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    opacity: 1;
+    transition: opacity 0.3s ease;
+    z-index: 3;
+  }
+  .camera-permission.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .camera-permission p {
+    color: #ececec;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.5;
+    max-width: 280px;
+  }
+  .camera-permission-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .permission-btn {
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(120,120,128,0.32);
+    border: 1px solid rgba(255,255,255,0.16);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .camera-topbar {
+    position: absolute;
+    top: calc(14px + env(safe-area-inset-top, 0px));
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    z-index: 2;
+  }
+
+  .cam-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(60,60,64,0.4);
+    border: 1px solid rgba(255,255,255,0.14);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  }
+  .cam-btn svg { width: 19px; height: 19px; }
+  .cam-btn.active-flash svg path { fill: #FFD60A !important; }
+  .cam-btn.active-grid { background: rgba(255, 214, 10, 0.22); border-color: rgba(255,214,10,0.4); }
+  .cam-btn.active-aperture { background: rgba(255, 214, 10, 0.22); border-color: rgba(255,214,10,0.4); }
+
+  .aperture-panel {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 auto;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(120,120,128,0.34);
+    border: 1px solid rgba(255,255,255,0.14);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    width: min(78%, 320px);
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 0.28s ease, transform 0.28s ease;
+  }
+  .aperture-panel.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .aperture-label {
+    color: #FFD60A;
+    font-size: 13px;
+    font-weight: 700;
+    min-width: 42px;
+    font-variant-numeric: tabular-nums;
+  }
+  .aperture-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.25);
+    outline: none;
+    margin: 0;
+  }
+  .aperture-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    border: 2px solid #FFD60A;
+    cursor: pointer;
+  }
+  .aperture-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid #FFD60A;
+    cursor: pointer;
+  }
+
+  .camera-bottombar {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 6px 0 calc(18px + env(safe-area-inset-bottom, 0px)) 0;
+    z-index: 2;
+  }
+
+  .mode-switch {
+    position: relative;
+    height: 40px;
+    width: min(100%, 300px);
+    margin: 0 auto;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  }
+
+  .mode-track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    z-index: 1;
+  }
+  .mode-track::-webkit-scrollbar { display: none; }
+
+  .mode-spacer {
+    flex: 0 0 auto;
+    height: 1px;
+  }
+
+  .mode-indicator {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    height: calc(100% - 8px);
+    width: 70px;
+    border-radius: 999px;
+    background: rgba(120,120,128,0.4);
+    border: 1px solid rgba(255,255,255,0.14);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    transform: translateX(-50%);
+    transition: width 0.22s cubic-bezier(0.4,0,0.2,1);
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  .mode-indicator::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(180deg, rgba(255,255,255,0.32) 0%, rgba(255,255,255,0.06) 32%, rgba(255,255,255,0) 58%, rgba(255,255,255,0.1) 100%);
+    mix-blend-mode: overlay;
+  }
+
+  .mode-indicator::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 1px 1px rgba(255,255,255,0.55),
+      inset 0 -1px 1px rgba(255,255,255,0.12),
+      inset 1px 0 1px rgba(255,255,255,0.22),
+      inset -1px 0 1px rgba(255,255,255,0.22);
+  }
+
+  .mode-item {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: rgba(255,255,255,0.6);
+    white-space: nowrap;
+    cursor: pointer;
+    scroll-snap-align: center;
+    transform: scale(1);
+    opacity: 0.55;
+    transition: color 0.25s ease;
+    will-change: transform, opacity;
+  }
+  .mode-item.active {
+    color: #FFD60A;
+  }
+
+  .shutter-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 0 30px;
+  }
+
+  .shutter-spacer { width: 44px; height: 44px; }
+
+  .shutter-btn {
+    justify-self: center;
+    width: 74px;
+    height: 74px;
+    border-radius: 999px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .shutter-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    border: 3.5px solid #fff;
+  }
+
+  .shutter-core {
+    width: 60px;
+    height: 60px;
+    border-radius: 999px;
+    background: #fff;
+    transition: transform 0.15s cubic-bezier(0.4,0,0.2,1), border-radius 0.25s ease, background 0.25s ease, width 0.25s ease, height 0.25s ease;
+  }
+
+  .shutter-btn.pressed .shutter-core {
+    transform: scale(0.86);
+  }
+
+  .shutter-btn.pano-recording .shutter-core {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #FF3B30;
+  }
+  .shutter-btn.pano-recording .shutter-ring {
+    animation: shutterPulse 1.3s ease-in-out infinite;
+  }
+  @keyframes shutterPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,59,48,0.35); }
+    50% { box-shadow: 0 0 0 8px rgba(255,59,48,0); }
+  }
+
+  .flip-btn {
+    justify-self: end;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(60,60,64,0.4);
+    border: 1px solid rgba(255,255,255,0.14);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+  }
+  .flip-btn svg { width: 21px; height: 21px; }
+  .flip-btn.spinning svg { animation: flipSpin 0.4s ease; }
+  @keyframes flipSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(180deg); }
+  }
+
+  /* ---------- ZOOM: real hardware zoom + simulated fallback ----------
+     Idle state is a tiny pill showing just the current zoom number —
+     matching where the system camera puts it. Dragging the pill OR
+     pinching the live preview expands it into a 70%-viewport-wide
+     ruler (Apple-style thin tick bars, active bar in yellow) with a
+     live number reading floating above it, then it eases back to the
+     small pill a beat after you let go. */
+  .camera-zoom-wrap {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+    transform-origin: 50% 50%;
+    transition: transform 0.05s linear;
+  }
+
+  .zoom-live-readout {
+    position: absolute;
+    left: 50%;
+    bottom: 58px;
+    transform: translateX(-50%) translateY(6px);
+    z-index: 3;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: #FFD60A;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .zoom-live-readout.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .zoom-capsule {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    height: 23px;
+    width: 42px;
+    z-index: 2;
+    transition: width 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+                height 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+                opacity 0.2s ease;
+  }
+
+  .zoom-capsule.active {
+    width: 70vw;
+    height: 38px;
+  }
+
+  .zoom-capsule.disabled {
+    opacity: 0.32;
+    pointer-events: none;
+  }
+
+  .zoom-idle-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: rgba(60, 60, 64, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    opacity: 1;
+    transition: opacity 0.16s ease;
+    pointer-events: none;
+  }
+
+  .zoom-capsule.active .zoom-idle-label {
+    opacity: 0;
+  }
+
+  .zoom-window {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(60, 60, 64, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0) 0%, #000 9%, #000 91%, rgba(0,0,0,0) 100%);
+    mask-image: linear-gradient(90deg, rgba(0,0,0,0) 0%, #000 9%, #000 91%, rgba(0,0,0,0) 100%);
+    touch-action: none;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+
+  .zoom-capsule.active .zoom-window {
+    opacity: 1;
+  }
+
+  .zoom-indicator {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 50%;
+    width: 1.5px;
+    margin-left: -0.75px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.32);
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .zoom-track {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .zoom-tick {
+    position: absolute;
+    top: 50%;
+    width: 1.5px;
+    height: 8px;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, 0.4);
+    transform: translate(-50%, -50%);
+    transition: background 0.12s ease, height 0.12s ease, width 0.12s ease;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  .zoom-tick.major {
+    height: 15px;
+    width: 2px;
+    background: rgba(255, 255, 255, 0.62);
+  }
+
+  .zoom-tick.active {
+    background: #FFD60A;
+    height: 17px;
+    width: 2.5px;
+  }
+
+  /* ---------- REVIEW SCREEN ---------- */
+  .camera-review {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    transform: scale(1.02);
+    pointer-events: none;
+    transition: opacity 0.3s cubic-bezier(0.4,0,0.2,1), transform 0.34s cubic-bezier(0.16,1,0.3,1);
+  }
+  .camera-review.open {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+  .review-image {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    object-fit: cover;
+    display: block;
+  }
+  .review-actions {
+    display: flex;
+    gap: 10px;
+    padding: 14px 18px calc(18px + env(safe-area-inset-bottom, 0px)) 18px;
+    flex-shrink: 0;
+  }
+  .review-btn {
+    flex: 1;
+    height: 52px;
+    border-radius: 999px;
+    background: rgba(242,242,247,0.82);
+    border: 0.5px solid rgba(0,0,0,0.08);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    color: rgba(0,0,0,0.82);
+    font-size: 15.5px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 8px 20px rgba(0,0,0,0.28);
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .review-btn:active {
+    transform: scale(0.96);
+    background: rgba(222,222,227,0.88);
+  }
+  .review-btn.primary {
+    color: #000;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<div class="coming-soon">
+  <p>Coming soon on desktop</p>
+</div>
+
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="icon-btn glass" id="menuBtn">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 9H20" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+          <path d="M4 15H20" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="plus-pill glass" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L13.8 9.2C14.2 10.9 15.5 12.2 17.2 12.6L23 14L17.2 15.4C15.5 15.8 14.2 17.1 13.8 18.8L12 26L10.2 18.8C9.8 17.1 8.5 15.8 6.8 15.4L1 14L6.8 12.6C8.5 12.2 9.8 10.9 10.2 9.2L12 2Z" fill="#ab9ff2"/>
+        </svg>
+        <span>Get Plus</span>
+      </div>
+    </div>
+
+    <div class="icon-btn glass" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 3C7.03 3 3 6.58 3 11c0 2.42 1.23 4.6 3.18 6.06-.07.86-.35 2.24-1.18 3.44 0 0 2.02-.24 3.86-1.6C10.02 18.96 11 19 12 19c4.97 0 9-3.58 9-8s-4.03-8-9-8Z" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="8.2" r="3.4" stroke="#ffffff" stroke-width="1.7"/>
+          <path d="M4.8 19c1.35-3.3 4.2-5 7.2-5s5.85 1.7 7.2 5" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="sidebar-greeting" id="sidebarGreeting" aria-live="polite">Good evening, sir</div>
+    </div>
+
+    <div class="sidebar-menu">
+      <div class="sidebar-menu-item" data-mock="library">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M5 4v16" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M9.5 4c-1 2-1 4 0 6s1 4 0 6-1 4 0 6" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M14.5 4c-1 2-1 4 0 6s1 4 0 6-1 4 0 6" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M19 4v16" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span>Library</span>
+      </div>
+      <div class="sidebar-menu-item" data-mock="projects">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M4 7.5c0-.83.67-1.5 1.5-1.5h4.4c.4 0 .78.16 1.06.44l1.1 1.1c.28.28.66.44 1.06.44H18.5c.83 0 1.5.67 1.5 1.5v8c0 .83-.67 1.5-1.5 1.5h-13A1.5 1.5 0 013 17.5v-10z" stroke="#ffffff" stroke-width="1.7" stroke-linejoin="round"/>
+        </svg>
+        <span>Projects</span>
+      </div>
+      <div class="sidebar-menu-item" data-mock="apps">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="7" cy="7" r="2.2" fill="#ffffff"/>
+          <circle cx="17" cy="7" r="2.2" fill="#ffffff"/>
+          <circle cx="7" cy="17" r="2.2" fill="#ffffff"/>
+          <circle cx="17" cy="17" r="2.2" fill="#ffffff"/>
+        </svg>
+        <span>Apps</span>
+      </div>
+      <div class="sidebar-menu-item" data-mock="more">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="5" cy="12" r="2" fill="#ffffff"/>
+          <circle cx="12" cy="12" r="2" fill="#ffffff"/>
+          <circle cx="19" cy="12" r="2" fill="#ffffff"/>
+        </svg>
+        <span>More</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section-title">Recent</div>
+
+    <div class="sidebar-history" id="sidebarHistory">
+      <div class="sidebar-empty">No chat history yet</div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="sidebar-new-chat" id="sidebarNewChat" type="button">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 5v14M5 12h14" stroke="#000000" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <span>New chat</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- CHAT CONTENT AREA -->
+  <div class="content" id="content">
+    <div class="chat-messages" id="chatMessages"></div>
+  </div>
+
+  <!-- NOW PLAYING (music mini bar) -->
+  <div class="now-playing-bar" id="nowPlayingBar">
+    <div class="now-playing-icon">
+      <div class="now-playing-eq" id="nowPlayingEq"><span></span><span></span><span></span></div>
+    </div>
+    <div class="now-playing-info">
+      <div class="now-playing-title" id="nowPlayingTitle">—</div>
+      <div class="now-playing-sub" id="nowPlayingSub">Playing</div>
+    </div>
+    <div class="now-playing-btn" id="nowPlayingToggle" role="button" aria-label="Play or pause">
+      <svg id="nowPlayingIconSvg" viewBox="0 0 24 24" fill="none">
+        <rect x="6" y="5" width="4" height="14" rx="1.5" fill="#ffffff"/>
+        <rect x="14" y="5" width="4" height="14" rx="1.5" fill="#ffffff"/>
+      </svg>
+    </div>
+    <div class="now-playing-btn" id="nowPlayingClose" role="button" aria-label="Stop">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M6 6L18 18" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M18 6L6 18" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- BOTTOM INPUT BAR -->
+  <div class="bottombar">
+    <div class="plus-standalone glass" id="plusStandalone" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 5V19" stroke="#ececec" stroke-width="2" stroke-linecap="round"/>
+        <path d="M5 12H19" stroke="#ececec" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <div class="attach-menu" id="attachMenu">
+      <div class="attach-item" data-action="camera">
+        <div class="attach-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 8.5C4 7.67157 4.67157 7 5.5 7H7.5L8.4 5.35C8.66 4.87 9.16 4.57 9.71 4.57H14.29C14.84 4.57 15.34 4.87 15.6 5.35L16.5 7H18.5C19.3284 7 20 7.67157 20 8.5V17.5C20 18.3284 19.3284 19 18.5 19H5.5C4.67157 19 4 18.3284 4 17.5V8.5Z" stroke="#e6e6e6" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="12" cy="13" r="3.2" stroke="#e6e6e6" stroke-width="1.6"/>
+          </svg>
+        </div>
+        <span>Camera</span>
+      </div>
+
+      <div class="attach-item" data-action="photos">
+        <div class="attach-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="3.5" y="4.5" width="17" height="15" rx="2.2" stroke="#e6e6e6" stroke-width="1.6"/>
+            <circle cx="8.3" cy="9.3" r="1.5" stroke="#e6e6e6" stroke-width="1.4"/>
+            <path d="M4.5 16.5L9 12.4C9.5 11.95 10.25 11.95 10.75 12.4L13 14.4" stroke="#e6e6e6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M13.5 15.5L16 13.2C16.5 12.75 17.25 12.75 17.75 13.2L19.5 14.8" stroke="#e6e6e6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span>Photos</span>
+      </div>
+
+      <div class="attach-item" data-action="files">
+        <div class="attach-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M8 3.5H14.5L18.5 7.5V19.5C18.5 20.05 18.05 20.5 17.5 20.5H8C7.45 20.5 7 20.05 7 19.5V4.5C7 3.95 7.45 3.5 8 3.5Z" stroke="#e6e6e6" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M14 3.7V7.3C14 7.85 14.45 8.3 15 8.3H18.3" stroke="#e6e6e6" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span>Files</span>
+      </div>
+
+      <div class="attach-divider"></div>
+
+      <div class="attach-item" data-action="library">
+        <div class="attach-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M9 18V6.8L19 5V16.2" stroke="#e6e6e6" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="6.5" cy="18" r="2.5" stroke="#e6e6e6" stroke-width="1.6"/>
+            <circle cx="16.5" cy="16.2" r="2.5" stroke="#e6e6e6" stroke-width="1.6"/>
+          </svg>
+        </div>
+        <span>Manage Library</span>
+      </div>
+
+      <div class="attach-item" data-action="supercharge">
+        <div class="attach-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 1V2.7" stroke="#e6e6e6" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M6.6 2.7L7.75 4.05" stroke="#e6e6e6" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M17.4 2.7L16.25 4.05" stroke="#e6e6e6" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M12 4.3C9.13 4.3 6.8 6.63 6.8 9.5C6.8 11.4 7.82 13.06 9.35 13.95C9.75 14.18 10 14.6 10 15.05V16.1H14V15.05C14 14.6 14.25 14.18 14.65 13.95C16.18 13.06 17.2 11.4 17.2 9.5C17.2 6.63 14.87 4.3 12 4.3Z" stroke="#e6e6e6" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M10.3 9.2L12 11L13.7 9.2" stroke="#e6e6e6" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10.2 17.6H13.8" stroke="#e6e6e6" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M10.6 19.4H13.4" stroke="#e6e6e6" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span>Supercharge</span>
+      </div>
+    </div>
+
+    <!-- Hidden native pickers, triggered by the attach menu -->
+    <input type="file" id="fileInputFiles" multiple style="display:none">
+    <input type="file" id="fileInputPhotos" accept="image/*,video/*" multiple style="display:none">
+    <input type="file" id="fileInputCamera" accept="image/*" capture="environment" style="display:none">
+    <input type="file" id="fileInputMusic" accept="audio/*" multiple style="display:none">
+
+    <div class="input-pill glass">
+      <div class="input-wrap">
+        <input type="text" class="text-input" placeholder="Ask Jarvis" autocomplete="off" autocorrect="off" spellcheck="false">
+        <div class="display-text" id="displayText"></div>
+        <span class="caret-mirror" id="caretMirror"></span>
+        <div class="custom-caret" id="customCaret"></div>
+      </div>
+
+      <div class="voice-controls" id="voiceControls">
+        <div class="mic-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <defs>
+              <linearGradient id="micBodyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="100%" stop-color="#d8d8dc"/>
+              </linearGradient>
+            </defs>
+            <path d="M12 1.5c-1.79 0-3.24 1.45-3.24 3.24v6.2c0 1.79 1.45 3.24 3.24 3.24s3.24-1.45 3.24-3.24v-6.2c0-1.79-1.45-3.24-3.24-3.24Z" fill="url(#micBodyGrad)"/>
+            <path d="M8.76 5.3v5.4" stroke="rgba(0,0,0,0.08)" stroke-width="0.6" stroke-linecap="round"/>
+            <path d="M5.3 10.5v0.44c0 3.7 3 6.7 6.7 6.7s6.7-3 6.7-6.7v-0.44" stroke="#ffffff" stroke-width="1.65" stroke-linecap="round"/>
+            <path d="M12 17.64v3.36" stroke="#ffffff" stroke-width="1.65" stroke-linecap="round"/>
+            <path d="M9.4 21h5.2" stroke="#ffffff" stroke-width="1.65" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="wave-btn" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="9" width="2.2" height="6" rx="1.1" fill="#ffffff"/>
+            <rect x="7.4" y="5" width="2.2" height="14" rx="1.1" fill="#ffffff"/>
+            <rect x="11.8" y="2" width="2.2" height="20" rx="1.1" fill="#ffffff"/>
+            <rect x="16.2" y="5" width="2.2" height="14" rx="1.1" fill="#ffffff"/>
+            <rect x="20.6" y="9" width="2.2" height="6" rx="1.1" fill="#ffffff"/>
+          </svg>
+        </div>
+      </div>
+
+      <button class="send-btn" id="sendBtn" type="button" aria-label="Send message">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 19V6" stroke="#000000" stroke-width="2.3" stroke-linecap="round"/>
+          <path d="M6 11.5L12 5.5L18 11.5" stroke="#000000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ MANAGE LIBRARY SHEET ============ -->
+  <div class="library-overlay" id="libraryOverlay">
+    <div class="library-sheet">
+      <div class="library-sheet-handle" id="libraryHandle"></div>
+      <div class="library-sheet-header">
+        <span class="library-sheet-title">Music Library</span>
+        <div class="library-add-btn" id="libraryAddBtn" role="button" aria-label="Import songs">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 5V19" stroke="#ab9ff2" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M5 12H19" stroke="#ab9ff2" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="library-list" id="libraryList"></div>
+      <div class="library-empty" id="libraryEmpty">
+        <span>No songs imported yet</span>
+        <span class="library-empty-sub">Tap + to import music from your device</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CUSTOM CAMERA OVERLAY ============ -->
+  <div class="camera-overlay" id="cameraOverlay">
+    <div class="camera-stage">
+      <div class="camera-viewport" id="cameraViewport">
+        <div class="camera-zoom-wrap" id="cameraZoomWrap">
+          <video class="camera-video" id="cameraVideo" autoplay playsinline muted></video>
+          <video class="camera-video camera-video-blur" id="cameraVideoBlur" autoplay playsinline muted aria-hidden="true"></video>
+        </div>
+        <div class="mode-ripple" aria-hidden="true"></div>
+        <div class="camera-focus-mask" aria-hidden="true"></div>
+        <div class="focus-reticle" id="focusReticle" aria-hidden="true"></div>
+        <div class="camera-grid" id="cameraGrid" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="pano-guide" aria-hidden="true">
+          <div class="pano-track">
+            <div class="pano-progress" id="panoProgress"></div>
+            <div class="pano-arrow">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M9 6L15 12L9 18" stroke="#FFD60A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+          <p class="pano-hint" id="panoHint">Tap the shutter, then pan slowly</p>
+        </div>
+        <div class="camera-flash-strobe" id="cameraFlashStrobe" aria-hidden="true"></div>
+
+        <div class="zoom-live-readout" id="zoomLiveReadout" aria-hidden="true">1&times;</div>
+        <div class="zoom-capsule" id="zoomCapsule">
+          <div class="zoom-idle-label" id="zoomIdleLabel" aria-hidden="true">1&times;</div>
+          <div class="zoom-window" id="zoomWindow">
+            <div class="zoom-indicator" aria-hidden="true"></div>
+            <div class="zoom-track" id="zoomTrack"></div>
+          </div>
+        </div>
+
+        <div class="camera-permission" id="cameraPermission">
+          <p id="cameraPermissionText">Requesting camera access…</p>
+        </div>
+      </div>
+
+      <div class="camera-topbar">
+        <div class="cam-btn" id="cameraCloseBtn" aria-label="Close camera">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M18 6L6 18" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="cam-btn" id="cameraFlashBtn" aria-label="Flash">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12.5 2L5 14H11L10 22L19 9.5H13L14.5 2H12.5Z" fill="#8e8e93"/></svg>
+        </div>
+        <div class="cam-btn" id="cameraGridBtn" aria-label="Grid">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="1.5" stroke="#e6e6e6" stroke-width="1.5"/><path d="M9.3 4V20M14.7 4V20M4 9.3H20M4 14.7H20" stroke="#e6e6e6" stroke-width="1.1"/></svg>
+        </div>
+        <div class="cam-btn" id="cameraApertureBtn" aria-label="Aperture">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#e6e6e6" stroke-width="1.4"/><circle cx="12" cy="12" r="3.2" fill="#e6e6e6"/><path d="M12 3.2v2.6M12 18.2v2.6M20.8 12h-2.6M5.8 12H3.2M18.1 5.9l-1.85 1.85M7.75 16.35l-1.85 1.85M18.1 18.1l-1.85-1.85M7.75 7.65L5.9 5.8" stroke="#e6e6e6" stroke-width="1.1"/></svg>
+        </div>
+      </div>
+
+      <div class="camera-bottombar">
+        <div class="aperture-panel" id="aperturePanel">
+          <span class="aperture-label" id="apertureLabel">ƒ/4</span>
+          <input type="range" id="apertureSlider" class="aperture-slider" min="0" max="7" step="1" value="3">
+        </div>
+
+        <div class="mode-switch" id="modeSwitch">
+          <div class="mode-indicator" id="modeIndicator" aria-hidden="true"></div>
+          <div class="mode-track" id="modeTrack">
+            <div class="mode-spacer" id="modeSpacerStart" aria-hidden="true"></div>
+            <div class="mode-item active" data-mode="photo">PHOTO</div>
+            <div class="mode-item" data-mode="portrait">PORTRAIT</div>
+            <div class="mode-item" data-mode="pano">PANO</div>
+            <div class="mode-spacer" id="modeSpacerEnd" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="shutter-row">
+          <div class="shutter-spacer"></div>
+          <button class="shutter-btn" id="shutterBtn" aria-label="Capture">
+            <span class="shutter-ring"></span>
+            <span class="shutter-core"></span>
+          </button>
+          <div class="flip-btn" id="flipBtn" aria-label="Flip camera">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 0 1 13.66-5.66M20 12a8 8 0 0 1-13.66 5.66" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M17.5 3.5V7.5H13.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 20.5V16.5H10.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="captureCanvas" style="display:none"></canvas>
+    <canvas id="panoCanvas" style="display:none"></canvas>
+    <canvas id="maskCanvas" style="display:none"></canvas>
+    <canvas id="tempBlurCanvas" style="display:none"></canvas>
+
+    <div class="camera-review" id="cameraReview">
+      <img class="review-image" id="reviewImage" alt="Captured photo">
+      <div class="review-actions">
+        <button class="review-btn" id="retakeBtn">Retake</button>
+        <button class="review-btn primary" id="uploadBtn">Upload this image</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MESSAGE LONG-PRESS CONTEXT MENU ============ -->
+  <div class="msg-context-backdrop" id="msgContextBackdrop"></div>
+  <div class="msg-context-menu" id="msgContextMenu">
+    <div class="msg-context-timestamp" id="msgContextTimestamp">Today, 11:34 AM</div>
+
+    <div class="msg-context-item" data-action="copy">
+      <div class="msg-context-icon">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="3.5" y="7.5" width="11" height="13" rx="2.6" stroke="#ffffff" stroke-width="1.8"/>
+          <path d="M8 7.5V5.6C8 4.44 8.94 3.5 10.1 3.5H17.4C18.56 3.5 19.5 4.44 19.5 5.6V14.9C19.5 16.06 18.56 17 17.4 17H15.5" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span>Copy</span>
+    </div>
+
+    <div class="msg-context-item" data-action="select">
+      <div class="msg-context-icon">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="3.5" width="16" height="17" rx="3.2" stroke="#ffffff" stroke-width="1.8"/>
+          <path d="M8 11H16" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M8 14.4H13.4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span>Select text</span>
+    </div>
+
+    <div class="msg-context-item" data-action="edit" id="msgContextEditItem">
+      <div class="msg-context-icon">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M15.7 4.3L19.7 8.3L8.9 19.1L4 20.5L5.4 15.6L15.7 4.3Z" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M13.9 6.1L17.9 10.1" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span>Edit message</span>
+    </div>
+
+    <div class="msg-context-item" data-action="share">
+      <div class="msg-context-icon">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 15V4" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M8 8L12 4L16 8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M5 12.5V18.4C5 19.28 5.72 20 6.6 20H17.4C18.28 20 19 19.28 19 18.4V12.5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <span>Share</span>
+    </div>
+  </div>
+
+  <!-- ============ CUSTOM TOAST ============ -->
+  <div class="app-toast" id="appToast"><span id="appToastText"></span></div>
+
+</div>
+
+<script>
+  const input = document.querySelector('.text-input');
+
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (input.value.trim().length > 0) {
+        sendToJarvis();
+      }
+    }
+  });
+
+  document.querySelectorAll('.icon-btn, .plus-pill').forEach(function(el) {
+    if (el.id !== 'menuBtn') {
+      el.style.pointerEvents = 'none';
+    }
+  });
+
+  const menuBtn = document.getElementById('menuBtn');
+  const sidebar = document.getElementById('sidebar');
+  const sidebarOverlay = document.getElementById('sidebarOverlay');
+
+  function openSidebar() {
+    sidebar.classList.add('open');
+    sidebarOverlay.classList.add('open');
+    if (window.renderSidebarContent) window.renderSidebarContent();
+  }
+
+  function closeSidebar() {
+    sidebar.classList.remove('open');
+    sidebarOverlay.classList.remove('open');
+  }
+
+  menuBtn.addEventListener('click', function() {
+    if (sidebar.classList.contains('open')) {
+      closeSidebar();
+    } else {
+      openSidebar();
+    }
+  });
+
+  sidebarOverlay.addEventListener('click', closeSidebar);
+
+  /* ---------- EDGE-SWIPE OPEN / SWIPE-TO-CLOSE ---------- */
+  (function () {
+    const EDGE_ZONE = 24;       // px from the left screen edge that starts an "open" swipe
+    const OPEN_THRESHOLD = 60;  // px of rightward drag needed to open
+    const CLOSE_THRESHOLD = 60; // px of leftward drag needed to close
+
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+    let mode = null; // 'open' | 'close'
+
+    document.addEventListener('touchstart', function (e) {
+      if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
+      const t = e.touches[0];
+      startX = t.clientX;
+      startY = t.clientY;
+
+      if (sidebar.classList.contains('open')) {
+        tracking = true;
+        mode = 'close';
+      } else if (startX <= EDGE_ZONE) {
+        tracking = true;
+        mode = 'open';
+      } else {
+        tracking = false;
+        mode = null;
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function (e) {
+      if (!tracking || !e.touches || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+
+      if (Math.abs(dy) > Math.abs(dx)) return; // vertical scroll — ignore
+
+      if (mode === 'open' && dx > OPEN_THRESHOLD) {
+        tracking = false;
+        openSidebar();
+      } else if (mode === 'close' && dx < -CLOSE_THRESHOLD) {
+        tracking = false;
+        closeSidebar();
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', function () {
+      tracking = false;
+      mode = null;
+    }, { passive: true });
+  })();
+
+  /* ---------- CUSTOM CAPSULE CARET ---------- */
+  const textInput = document.querySelector('.text-input');
+  const caretMirror = document.getElementById('caretMirror');
+  const customCaret = document.getElementById('customCaret');
+  const displayText = document.getElementById('displayText');
+
+  function updateCaret() {
+    const pos = textInput.selectionStart || 0;
+    caretMirror.textContent = textInput.value.substring(0, pos);
+    const offset = caretMirror.offsetWidth - textInput.scrollLeft;
+    customCaret.style.left = offset + 'px';
+
+    displayText.textContent = textInput.value;
+    displayText.style.transform = 'translateX(' + (-textInput.scrollLeft) + 'px)';
+  }
+
+  function showCaret() {
+    updateCaret();
+    customCaret.style.opacity = '1';
+    customCaret.classList.add('blink');
+  }
+
+  function hideCaret() {
+    customCaret.classList.remove('blink');
+    customCaret.style.opacity = '0';
+  }
+
+  textInput.addEventListener('focus', showCaret);
+  textInput.addEventListener('blur', hideCaret);
+  textInput.addEventListener('input', function() {
+    customCaret.classList.remove('blink');
+    updateCaret();
+    void customCaret.offsetWidth;
+    customCaret.classList.add('blink');
+  });
+  textInput.addEventListener('click', showCaret);
+  textInput.addEventListener('keyup', updateCaret);
+  textInput.addEventListener('scroll', updateCaret);
+
+  /* ---------- WAVEFORM <-> SEND BUTTON SWAP ----------
+     As soon as there is any text in the capsule, the mic/waveform
+     controls are swapped out for a plain white circular send button
+     with a black up-arrow. Clearing the field brings the waveform
+     back. */
+  const voiceControls = document.getElementById('voiceControls');
+  const sendBtn = document.getElementById('sendBtn');
+
+  function updateSendButtonVisibility() {
+    const hasText = textInput.value.trim().length > 0;
+    if (hasText) {
+      voiceControls.style.display = 'none';
+      sendBtn.classList.add('visible');
+    } else {
+      voiceControls.style.display = 'flex';
+      sendBtn.classList.remove('visible');
+    }
+  }
+
+  textInput.addEventListener('input', updateSendButtonVisibility);
+  updateSendButtonVisibility();
+
+  /* ---------- BUDDING PLUS BUTTON ---------- */
+  const bottombar = document.querySelector('.bottombar');
+
+  function addBud() {
+    bottombar.classList.add('budded');
+  }
+
+  function removeBud() {
+    // Only merge the plus button back into the capsule when the
+    // field is empty. If the user has typed something, stay budded
+    // even after focus is lost / outside area is tapped.
+    if (textInput.value.trim() === '') {
+      bottombar.classList.remove('budded');
+    }
+  }
+
+  textInput.addEventListener('focus', addBud);
+  textInput.addEventListener('blur', removeBud);
+
+  // Clicking anywhere on the capsule (plus, mic, wave, or the field
+  // itself) opens it up for typing, which is what triggers the bud.
+  // Bound directly to each part (not relying on bubbling through
+  // pointer-events:none children) for reliability across WebViews.
+  document.querySelectorAll('.mic-icon, .wave-btn, .input-pill').forEach(function(el) {
+    el.addEventListener('click', function() {
+      if (document.activeElement !== textInput) {
+        textInput.focus();
+      }
+    });
+  });
+
+  // Tapping outside closes it back to its flush resting shape.
+  document.addEventListener('click', function(e) {
+    if (!bottombar.contains(e.target)) {
+      textInput.blur();
+    }
+  });
+
+  /* ---------- ATTACH MENU (+ modal) ---------- */
+  const plusStandalone = document.getElementById('plusStandalone');
+  const attachMenu = document.getElementById('attachMenu');
+
+  function openAttachMenu() {
+    attachMenu.classList.add('open');
+    addBud();
+  }
+
+  function closeAttachMenu() {
+    attachMenu.classList.remove('open');
+    removeBud();
+  }
+
+  plusStandalone.addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (attachMenu.classList.contains('open')) {
+      closeAttachMenu();
+    } else {
+      openAttachMenu();
+    }
+  });
+
+  const fileInputFiles = document.getElementById('fileInputFiles');
+  const fileInputPhotos = document.getElementById('fileInputPhotos');
+  const fileInputCamera = document.getElementById('fileInputCamera');
+
+  attachMenu.addEventListener('click', function(e) {
+    e.stopPropagation();
+    const item = e.target.closest('.attach-item');
+    if (!item) return;
+
+    closeAttachMenu();
+
+    switch (item.dataset.action) {
+      case 'files':
+        fileInputFiles.click();
+        break;
+      case 'photos':
+        fileInputPhotos.click();
+        break;
+      case 'camera':
+        window.openCustomCamera();
+        break;
+      case 'library':
+        window.openLibraryOverlay();
+        break;
+      // 'supercharge' has no picker — hook up its real action here later.
+    }
+  });
+
+  // Placeholder handlers — wire these to your real upload logic.
+  [fileInputFiles, fileInputPhotos, fileInputCamera].forEach(function(input) {
+    input.addEventListener('change', function() {
+      if (input.files.length) {
+        console.log('Selected files:', Array.from(input.files).map(f => f.name));
+      }
+      input.value = '';
+    });
+  });
+
+  document.addEventListener('click', function(e) {
+    if (attachMenu.classList.contains('open') && !attachMenu.contains(e.target) && !plusStandalone.contains(e.target)) {
+      closeAttachMenu();
+    }
+  });
+
+  /* ============================================================
+     CUSTOM CAMERA — live capture, mode switching, simulated
+     portrait bokeh, slit-scan panorama, review + retake/upload
+     ============================================================ */
+  (function () {
+    const overlay = document.getElementById('cameraOverlay');
+    const viewport = document.getElementById('cameraViewport');
+    const video = document.getElementById('cameraVideo');
+    const videoBlur = document.getElementById('cameraVideoBlur');
+    const closeBtn = document.getElementById('cameraCloseBtn');
+    const flashBtn = document.getElementById('cameraFlashBtn');
+    const gridBtn = document.getElementById('cameraGridBtn');
+    const apertureBtn = document.getElementById('cameraApertureBtn');
+    const aperturePanel = document.getElementById('aperturePanel');
+    const apertureSlider = document.getElementById('apertureSlider');
+    const apertureLabel = document.getElementById('apertureLabel');
+    const flipBtn = document.getElementById('flipBtn');
+    const shutterBtn = document.getElementById('shutterBtn');
+    const modeSwitch = document.getElementById('modeSwitch');
+    const modeIndicator = document.getElementById('modeIndicator');
+    const modeTrack = document.getElementById('modeTrack');
+    const modeSpacerStart = document.getElementById('modeSpacerStart');
+    const modeSpacerEnd = document.getElementById('modeSpacerEnd');
+    const modeItems = Array.from(modeSwitch.querySelectorAll('.mode-item'));
+    const MODE_MAGNIFY_RANGE = 92;
+    let modeMagnifyRAF = null;
+    let modeSettleTimer = null;
+    const panoProgress = document.getElementById('panoProgress');
+    const panoHint = document.getElementById('panoHint');
+    const flashStrobe = document.getElementById('cameraFlashStrobe');
+    const permissionPanel = document.getElementById('cameraPermission');
+    const permissionText = document.getElementById('cameraPermissionText');
+    const captureCanvas = document.getElementById('captureCanvas');
+    const panoCanvas = document.getElementById('panoCanvas');
+    const maskCanvas = document.getElementById('maskCanvas');
+    const tempBlurCanvas = document.getElementById('tempBlurCanvas');
+    const reviewScreen = document.getElementById('cameraReview');
+    const reviewImage = document.getElementById('reviewImage');
+    const retakeBtn = document.getElementById('retakeBtn');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const legacyCameraInput = document.getElementById('fileInputCamera');
+    const focusReticle = document.getElementById('focusReticle');
+    const zoomWrap = document.getElementById('cameraZoomWrap');
+    const zoomCapsule = document.getElementById('zoomCapsule');
+    const zoomWindow = document.getElementById('zoomWindow');
+    const zoomTrack = document.getElementById('zoomTrack');
+    const zoomIdleLabel = document.getElementById('zoomIdleLabel');
+    const zoomLiveReadout = document.getElementById('zoomLiveReadout');
+
+    const APERTURE_STOPS = [1.4, 2, 2.8, 4, 5.6, 8, 11, 16];
+
+    const state = {
+      stream: null,
+      facingMode: 'environment',
+      mode: 'photo',
+      torchOn: false,
+      torchSupported: false,
+      gridOn: false,
+      panoActive: false,
+      panoRAF: null,
+      panoX: 0,
+      panoMaxW: 3600,
+      panoAngleAccum: 0,
+      apertureIndex: 3,
+      portraitParams: null,
+      focus: { xPct: 50, yPct: 45 },
+      lastCapture: null,
+      zoom: 1,
+      zoomVisualScale: 1,
+      appliedHwZoom: null,
+      hasUltraWide: false,
+      suppressClickUntil: 0
+    };
+
+    /* ---------- tap-to-focus — repositions the portrait subject zone ---------- */
+    function applyFocusPoint() {
+      const visualX = state.focus.xPct;
+      const visualY = state.focus.yPct;
+      // The blur layer is itself flipped via CSS transform for the front camera,
+      // so its mask needs the pre-mirror (local) coordinate to land visually
+      // on the same spot the user actually tapped.
+      const localX = state.facingMode === 'user' ? (100 - visualX) : visualX;
+      viewport.style.setProperty('--portrait-cx', visualX.toFixed(1) + '%');
+      viewport.style.setProperty('--portrait-cy', visualY.toFixed(1) + '%');
+      viewport.style.setProperty('--portrait-mask-cx', localX.toFixed(1) + '%');
+      viewport.style.setProperty('--portrait-mask-cy', visualY.toFixed(1) + '%');
+    }
+
+    function setFocusPoint(xPct, yPct) {
+      state.focus.xPct = Math.min(92, Math.max(8, xPct));
+      state.focus.yPct = Math.min(88, Math.max(10, yPct));
+      applyFocusPoint();
+    }
+
+    function resetFocusPoint() {
+      state.focus = { xPct: 50, yPct: 45 };
+      applyFocusPoint();
+    }
+    applyFocusPoint();
+
+    let reticleTimeout = null;
+    function showFocusReticle(x, y) {
+      focusReticle.style.left = x + 'px';
+      focusReticle.style.top = y + 'px';
+      focusReticle.classList.remove('show');
+      void focusReticle.offsetWidth;
+      focusReticle.classList.add('show');
+      clearTimeout(reticleTimeout);
+      reticleTimeout = setTimeout(function () { focusReticle.classList.remove('show'); }, 720);
+    }
+
+    viewport.addEventListener('click', function (e) {
+      if (reviewScreen.classList.contains('open') || !state.stream) return;
+      if (Date.now() < state.suppressClickUntil) return;
+      const rect = viewport.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      showFocusReticle(x, y);
+      if (state.mode === 'portrait' && rect.width && rect.height) {
+        setFocusPoint((x / rect.width) * 100, (y / rect.height) * 100);
+      }
+    });
+
+    /* ---------- aperture (ƒ-stop) — controls simulated depth-of-field ---------- */
+    function apertureParams(idx) {
+      const t = idx / (APERTURE_STOPS.length - 1); // 0 (wide open) -> 1 (stopped down)
+      return {
+        blurPx: 22 - t * 18,      // wide aperture = stronger background blur
+        cssRx: 24 + t * 24,       // wide aperture = smaller in-focus zone
+        cssRy: 30 + t * 28,
+        fracRx: 0.34 + t * 0.28,
+        fracRy: 0.40 + t * 0.32
+      };
+    }
+
+    function applyAperture() {
+      const p = apertureParams(state.apertureIndex);
+      state.portraitParams = p;
+      viewport.style.setProperty('--portrait-blur', p.blurPx.toFixed(1) + 'px');
+      viewport.style.setProperty('--portrait-rx', p.cssRx.toFixed(1) + '%');
+      viewport.style.setProperty('--portrait-ry', p.cssRy.toFixed(1) + '%');
+      apertureLabel.textContent = '\u0192/' + APERTURE_STOPS[state.apertureIndex];
+    }
+    applyAperture();
+
+    apertureBtn.addEventListener('click', function () {
+      if (state.mode !== 'portrait') setMode('portrait');
+      const willOpen = !aperturePanel.classList.contains('open');
+      aperturePanel.classList.toggle('open', willOpen);
+      apertureBtn.classList.toggle('active-aperture', willOpen);
+    });
+
+    apertureSlider.addEventListener('input', function () {
+      state.apertureIndex = parseInt(apertureSlider.value, 10);
+      applyAperture();
+    });
+
+
+    /* ---------- zoom: real optical zoom where the camera supports it,
+       simulated (via a scaled/cropped viewport) everywhere else.
+
+       Idle: tiny pill showing only the current zoom number.
+       Active (dragging the pill, or pinching the preview): pill grows
+       to 70% of the viewport width into a dense ruler of thin tick
+       bars — a taller bar per whole stop, thin bars in between, the
+       one nearest center turns yellow — with a live "1.6×"-style
+       number floating above. Releasing snaps to the nearest 0.1x and,
+       after a beat, the ruler eases back down to the idle pill.
+       The zoomable range itself is auto-detected per device: real
+       hardware min/max where the browser reports it (so a phone that
+       can do 0.5x–100x gets exactly that range), a simple 1x–10x
+       simulated range on devices that report no zoom capability at
+       all, and the 0.5x ultra-wide stop only appears when the
+       hardware genuinely supports going below 1x. ---------- */
+    let ZOOM_MIN = 1;
+    let ZOOM_MAX = 10;
+    const ZOOM_FALLBACK_MIN = 1;
+    const ZOOM_FALLBACK_MAX = 10;
+    const ZOOM_PX_SCALE = 92;       // px per natural-log unit of zoom
+    const ZOOM_TICK_STEP_PX = 8;    // fixed on-screen spacing between minor ticks
+    const ZOOM_COLLAPSE_DELAY = 500; // ms the ruler stays open after release
+
+    function zoomToPx(z) { return ZOOM_PX_SCALE * Math.log(z / ZOOM_MIN); }
+    function pxToZoom(px) {
+      const z = ZOOM_MIN * Math.exp(px / ZOOM_PX_SCALE);
+      return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+    }
+
+    function formatZoom(z) {
+      const rounded = Math.round(z * 10) / 10;
+      const isWhole = Math.abs(rounded - Math.round(rounded)) < 0.001;
+      return (isWhole ? Math.round(rounded) : rounded.toFixed(1)) + '\u00d7';
+    }
+
+    // Detects how much zoom this specific device/camera actually supports.
+    function detectZoomRange(track) {
+      const caps = (track && track.getCapabilities) ? track.getCapabilities() : null;
+      const hw = caps && caps.zoom;
+      if (hw && typeof hw.min === 'number' && typeof hw.max === 'number' && hw.max > hw.min) {
+        // Real hardware signal — trust it exactly, whatever range it is
+        // (0.5x–100x on a device that supports that, a narrower range
+        // on one that doesn't).
+        return { min: hw.min, max: hw.max, hasUltraWide: hw.min <= 0.9 };
+      }
+      // No usable hardware signal at all — fall back to a plain
+      // simulated 1x–10x range rather than guessing at ultra-wide.
+      return { min: ZOOM_FALLBACK_MIN, max: ZOOM_FALLBACK_MAX, hasUltraWide: false };
+    }
+
+    const SELFIE_ZOOM_MAX = 3; // front camera never needs to go past 3x
+
+    function configureZoomRange(track) {
+      const range = detectZoomRange(track);
+      ZOOM_MIN = range.min;
+      ZOOM_MAX = range.max;
+      if (state.facingMode === 'user') {
+        ZOOM_MAX = Math.min(ZOOM_MAX, SELFIE_ZOOM_MAX);
+        ZOOM_MIN = Math.min(ZOOM_MIN, ZOOM_MAX);
+      }
+      state.hasUltraWide = range.hasUltraWide && ZOOM_MIN < 1;
+      buildZoomTicks();
+      applyZoom(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, 1)));
+    }
+
+    function buildZoomTicks() {
+      zoomTrack.innerHTML = '';
+      const startPx = zoomToPx(ZOOM_MIN);
+      const endPx = zoomToPx(ZOOM_MAX);
+
+      // One major bar per whole zoom stop in range, plus the exact
+      // minimum itself when it's a sub-1x ultra-wide stop (0.5x).
+      const majorValues = [];
+      if (ZOOM_MIN < 1) majorValues.push(ZOOM_MIN);
+      for (let n = Math.ceil(ZOOM_MIN); n <= Math.floor(ZOOM_MAX); n++) {
+        if (n >= ZOOM_MIN) majorValues.push(n);
+      }
+      const majorPx = majorValues.map(zoomToPx);
+      function nearMajor(px) {
+        for (let i = 0; i < majorPx.length; i++) {
+          if (Math.abs(majorPx[i] - px) < ZOOM_TICK_STEP_PX * 0.6) return true;
+        }
+        return false;
+      }
+
+      // Minor bars on a fixed pixel grid — because the scale is
+      // logarithmic this stays a modest, constant-ish number of bars
+      // whether the device maxes out at 10x or 100x.
+      for (let px = startPx; px <= endPx + 0.01; px += ZOOM_TICK_STEP_PX) {
+        if (nearMajor(px)) continue;
+        const tick = document.createElement('div');
+        tick.className = 'zoom-tick';
+        tick.style.left = px + 'px';
+        zoomTrack.appendChild(tick);
+      }
+
+      majorValues.forEach(function (z, i) {
+        const tick = document.createElement('div');
+        tick.className = 'zoom-tick major';
+        tick.style.left = majorPx[i] + 'px';
+        zoomTrack.appendChild(tick);
+      });
+    }
+    buildZoomTicks();
+
+    function renderZoomTrack() {
+      const rect = zoomWindow.getBoundingClientRect();
+      if (!rect.width) return;
+      const centerX = rect.width / 2;
+      const tx = centerX - zoomToPx(state.zoom);
+      zoomTrack.style.transform = 'translateX(' + tx + 'px)';
+
+      const ticks = zoomTrack.children;
+      let closest = null;
+      let closestDist = Infinity;
+      for (let i = 0; i < ticks.length; i++) {
+        const el = ticks[i];
+        el.classList.remove('active');
+        const tickCenterX = tx + parseFloat(el.style.left);
+        const dist = Math.abs(tickCenterX - centerX);
+        if (dist < closestDist) { closestDist = dist; closest = el; }
+      }
+      if (closest) closest.classList.add('active');
+
+      const label = formatZoom(state.zoom);
+      zoomIdleLabel.textContent = label;
+      zoomLiveReadout.textContent = label;
+    }
+
+    function applyZoom(z) {
+      state.zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+      renderZoomTrack();
+
+      const track = state.stream ? state.stream.getVideoTracks()[0] : null;
+      const caps = (track && track.getCapabilities) ? track.getCapabilities() : null;
+      const hw = (caps && caps.zoom) ? caps.zoom : null;
+
+      let visualScale = state.zoom;
+      if (hw && track.applyConstraints && hw.max > hw.min) {
+        // Hardware supports real optical/sensor zoom over some range —
+        // drive it directly, and only make up the remaining amount (if
+        // the requested zoom sits outside what hardware covers) with a
+        // digital scale, so the number shown always matches reality.
+        const hwZoom = Math.min(hw.max, Math.max(hw.min, state.zoom));
+        if (state.appliedHwZoom !== hwZoom) {
+          state.appliedHwZoom = hwZoom;
+          track.applyConstraints({ advanced: [{ zoom: hwZoom }] }).catch(function () {});
+        }
+        visualScale = state.zoom / hwZoom;
+      } else {
+        state.appliedHwZoom = null;
+      }
+
+      state.zoomVisualScale = visualScale;
+      zoomWrap.style.transform = 'scale(' + visualScale.toFixed(4) + ')';
+    }
+
+    function snapZoomToNearestTenth() {
+      applyZoom(Math.round(state.zoom * 10) / 10);
+    }
+
+    /* ---------- expand / collapse choreography, shared by both
+       capsule-drag and pinch-on-preview interactions ---------- */
+    let zoomCollapseTimer = null;
+
+    function runZoomExpandRAF() {
+      const start = performance.now();
+      const duration = 360;
+      function step(now) {
+        renderZoomTrack();
+        if (now - start < duration) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function beginZoomActive() {
+      if (zoomCapsule.classList.contains('disabled')) return;
+      clearTimeout(zoomCollapseTimer);
+      const wasActive = zoomCapsule.classList.contains('active');
+      zoomCapsule.classList.add('active');
+      zoomLiveReadout.classList.add('show');
+      if (!wasActive) runZoomExpandRAF();
+    }
+
+    function scheduleZoomCollapse() {
+      clearTimeout(zoomCollapseTimer);
+      zoomCollapseTimer = setTimeout(function () {
+        zoomCapsule.classList.remove('active');
+        zoomLiveReadout.classList.remove('show');
+      }, ZOOM_COLLAPSE_DELAY);
+    }
+
+    /* ---------- drag directly on the capsule ---------- */
+    const zoomDragState = { active: false, pointerId: null, startClientX: 0, startZoomPx: 0 };
+
+    function updateZoomDrag(clientX) {
+      const deltaX = clientX - zoomDragState.startClientX;
+      applyZoom(pxToZoom(zoomDragState.startZoomPx - deltaX));
+    }
+
+    zoomCapsule.addEventListener('pointerdown', function (e) {
+      if (zoomCapsule.classList.contains('disabled')) return;
+      zoomDragState.active = true;
+      zoomDragState.pointerId = e.pointerId;
+      zoomDragState.startClientX = e.clientX;
+      zoomDragState.startZoomPx = zoomToPx(state.zoom);
+      if (zoomCapsule.setPointerCapture) {
+        try { zoomCapsule.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      beginZoomActive();
+      updateZoomDrag(e.clientX);
+    });
+
+    zoomCapsule.addEventListener('pointermove', function (e) {
+      if (!zoomDragState.active || e.pointerId !== zoomDragState.pointerId) return;
+      updateZoomDrag(e.clientX);
+    });
+
+    ['pointerup', 'pointercancel'].forEach(function (evt) {
+      zoomCapsule.addEventListener(evt, function (e) {
+        if (!zoomDragState.active || e.pointerId !== zoomDragState.pointerId) return;
+        zoomDragState.active = false;
+        snapZoomToNearestTenth();
+        scheduleZoomCollapse();
+      });
+    });
+
+    /* ---------- pinch-to-zoom directly on the live preview ---------- */
+    const pinchState = { active: false, pointers: new Map(), startDist: 0, startZoom: 1 };
+
+    function pinchPointerDistance() {
+      const pts = Array.from(pinchState.pointers.values());
+      if (pts.length < 2) return 0;
+      const dx = pts[0].x - pts[1].x;
+      const dy = pts[0].y - pts[1].y;
+      return Math.hypot(dx, dy);
+    }
+
+    viewport.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'touch' || zoomCapsule.classList.contains('disabled')) return;
+      pinchState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinchState.pointers.size === 2) {
+        pinchState.active = true;
+        pinchState.startDist = pinchPointerDistance();
+        pinchState.startZoom = state.zoom;
+        beginZoomActive();
+      }
+    });
+
+    viewport.addEventListener('pointermove', function (e) {
+      if (!pinchState.pointers.has(e.pointerId)) return;
+      pinchState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinchState.active && pinchState.pointers.size === 2 && pinchState.startDist > 0) {
+        const scaleFactor = pinchPointerDistance() / pinchState.startDist;
+        applyZoom(pinchState.startZoom * scaleFactor);
+      }
+    });
+
+    function endPinchPointer(e) {
+      if (!pinchState.pointers.has(e.pointerId)) return;
+      pinchState.pointers.delete(e.pointerId);
+      if (pinchState.active && pinchState.pointers.size < 2) {
+        pinchState.active = false;
+        state.suppressClickUntil = Date.now() + 350;
+        snapZoomToNearestTenth();
+        scheduleZoomCollapse();
+      }
+    }
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (evt) {
+      viewport.addEventListener(evt, endPinchPointer);
+    });
+
+    window.addEventListener('resize', renderZoomTrack);
+
+    async function startStream(facingMode) {
+      permissionPanel.classList.remove('hidden');
+      permissionText.textContent = 'Requesting camera access…';
+      renderPermissionActions(null);
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        permissionText.textContent = 'This browser can\u2019t access the camera directly.';
+        renderPermissionActions('unsupported');
+        return;
+      }
+
+      stopStream();
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          }
+        });
+
+        state.stream = stream;
+        state.facingMode = facingMode;
+        video.srcObject = stream;
+        videoBlur.srcObject = stream;
+
+        viewport.classList.toggle('facing-user', facingMode === 'user');
+        applyFocusPoint();
+
+        const track = stream.getVideoTracks()[0];
+        const caps = track.getCapabilities ? track.getCapabilities() : {};
+        state.torchSupported = !!(caps && caps.torch);
+        state.torchOn = false;
+        flashBtn.classList.remove('active-flash');
+        flashBtn.style.opacity = state.torchSupported ? '1' : '0.45';
+
+        state.appliedHwZoom = null;
+        configureZoomRange(track);
+
+        permissionPanel.classList.add('hidden');
+      } catch (err) {
+        console.warn('Camera error:', err);
+        if (err && err.name === 'NotAllowedError') {
+          permissionText.textContent = 'Camera access was denied. Enable it in your browser settings to take a photo here.';
+        } else if (err && err.name === 'NotFoundError') {
+          permissionText.textContent = 'No camera was found on this device.';
+        } else {
+          permissionText.textContent = 'Couldn\u2019t start the camera.';
+        }
+        renderPermissionActions('error');
+      }
+    }
+
+    function renderPermissionActions(kind) {
+      const old = permissionPanel.querySelector('.camera-permission-actions');
+      if (old) old.remove();
+      if (!kind) return;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'camera-permission-actions';
+
+      const retry = document.createElement('button');
+      retry.className = 'permission-btn';
+      retry.textContent = 'Try Again';
+      retry.addEventListener('click', function (e) {
+        e.stopPropagation();
+        startStream(state.facingMode);
+      });
+      wrap.appendChild(retry);
+
+      const fallback = document.createElement('button');
+      fallback.className = 'permission-btn';
+      fallback.textContent = 'Use Photo Library';
+      fallback.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeCamera();
+        legacyCameraInput.click();
+      });
+      wrap.appendChild(fallback);
+
+      permissionPanel.appendChild(wrap);
+    }
+
+    function stopStream() {
+      if (state.stream) {
+        state.stream.getTracks().forEach(function (t) { t.stop(); });
+        state.stream = null;
+      }
+    }
+
+    /* ---------- open / close ---------- */
+    function openCamera() {
+      overlay.classList.add('open');
+      resetReview();
+      resetFocusPoint();
+      setMode('photo', true);
+      applyZoom(1);
+      startStream(state.facingMode);
+      requestAnimationFrame(function () {
+        modeTrack.scrollLeft = 0;
+        refreshModeLayout();
+        renderZoomTrack();
+      });
+    }
+
+    function closeCamera() {
+      overlay.classList.remove('open');
+      stopPanoCapture(false);
+      stopStream();
+    }
+
+    closeBtn.addEventListener('click', closeCamera);
+
+    /* ---------- mode switching ---------- */
+    function refreshModeLayout() {
+      const switchRect = modeSwitch.getBoundingClientRect();
+      if (!switchRect.width) return;
+      const half = switchRect.width / 2;
+      const first = modeItems[0];
+      const last = modeItems[modeItems.length - 1];
+      modeSpacerStart.style.width = Math.max(0, half - first.offsetWidth / 2) + 'px';
+      modeSpacerEnd.style.width = Math.max(0, half - last.offsetWidth / 2) + 'px';
+      updateModeMagnify();
+    }
+
+    function updateModeMagnify() {
+      modeMagnifyRAF = null;
+      const switchRect = modeSwitch.getBoundingClientRect();
+      const centerX = switchRect.left + switchRect.width / 2;
+      let nearest = null;
+      let nearestDist = Infinity;
+
+      modeItems.forEach(function (el) {
+        const r = el.getBoundingClientRect();
+        const dist = Math.abs((r.left + r.width / 2) - centerX);
+        const t = Math.max(0, 1 - dist / MODE_MAGNIFY_RANGE);
+        el.style.transform = 'scale(' + (1 + t * 0.22).toFixed(3) + ')';
+        el.style.opacity = (0.52 + t * 0.48).toFixed(3);
+        if (dist < nearestDist) {
+          nearestDist = dist;
+          nearest = el;
+        }
+      });
+
+      if (nearest) {
+        modeIndicator.style.width = (nearest.offsetWidth + 18) + 'px';
+      }
+    }
+
+    function scheduleModeMagnify() {
+      if (modeMagnifyRAF) return;
+      modeMagnifyRAF = requestAnimationFrame(updateModeMagnify);
+    }
+
+    function settleMode() {
+      const switchRect = modeSwitch.getBoundingClientRect();
+      const centerX = switchRect.left + switchRect.width / 2;
+      let nearest = null;
+      let nearestDist = Infinity;
+      modeItems.forEach(function (el) {
+        const r = el.getBoundingClientRect();
+        const dist = Math.abs((r.left + r.width / 2) - centerX);
+        if (dist < nearestDist) {
+          nearestDist = dist;
+          nearest = el;
+        }
+      });
+      if (nearest) setMode(nearest.dataset.mode);
+    }
+
+    modeTrack.addEventListener('scroll', function () {
+      scheduleModeMagnify();
+      clearTimeout(modeSettleTimer);
+      modeSettleTimer = setTimeout(settleMode, 130);
+    }, { passive: true });
+
+    function setMode(mode, silent) {
+      if (mode === state.mode && !silent) return;
+      if (state.panoActive && mode !== 'pano') stopPanoCapture(false);
+
+      state.mode = mode;
+      modeItems.forEach(function (el) {
+        el.classList.toggle('active', el.dataset.mode === mode);
+      });
+
+      viewport.classList.remove('mode-portrait', 'mode-pano');
+      if (mode === 'portrait') viewport.classList.add('mode-portrait');
+      if (mode === 'pano') viewport.classList.add('mode-pano');
+
+      zoomCapsule.classList.toggle('disabled', mode === 'pano');
+
+      if (mode !== 'portrait') {
+        aperturePanel.classList.remove('open');
+        apertureBtn.classList.remove('active-aperture');
+      }
+
+      shutterBtn.classList.remove('pano-recording');
+      panoProgress.style.width = '0%';
+      panoHint.textContent = 'Tap the shutter, then pan slowly';
+
+      if (!silent) {
+        viewport.classList.add('mode-transitioning');
+        setTimeout(function () {
+          viewport.classList.remove('mode-transitioning');
+        }, 480);
+      }
+    }
+
+    modeItems.forEach(function (el) {
+      el.addEventListener('click', function () {
+        el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      });
+    });
+
+    window.addEventListener('resize', refreshModeLayout);
+
+    /* ---------- flip camera ---------- */
+    flipBtn.addEventListener('click', function () {
+      flipBtn.classList.add('spinning');
+      setTimeout(function () { flipBtn.classList.remove('spinning'); }, 400);
+      const next = state.facingMode === 'environment' ? 'user' : 'environment';
+      startStream(next);
+    });
+
+    /* ---------- flash / torch ---------- */
+    flashBtn.addEventListener('click', function () {
+      if (!state.stream) return;
+      const track = state.stream.getVideoTracks()[0];
+      const next = !state.torchOn;
+
+      if (state.torchSupported && track && track.applyConstraints) {
+        track.applyConstraints({ advanced: [{ torch: next }] })
+          .then(function () {
+            state.torchOn = next;
+            flashBtn.classList.toggle('active-flash', next);
+          })
+          .catch(function () {
+            state.torchOn = next;
+            flashBtn.classList.toggle('active-flash', next);
+          });
+      } else {
+        state.torchOn = next;
+        flashBtn.classList.toggle('active-flash', next);
+      }
+    });
+
+    /* ---------- grid ---------- */
+    gridBtn.addEventListener('click', function () {
+      state.gridOn = !state.gridOn;
+      viewport.classList.toggle('show-grid', state.gridOn);
+      gridBtn.classList.toggle('active-grid', state.gridOn);
+    });
+
+    /* ---------- portrait compositing ---------- */
+    function buildPortraitMask(w, h) {
+      const p = state.portraitParams || apertureParams(state.apertureIndex);
+      maskCanvas.width = w;
+      maskCanvas.height = h;
+      const mctx = maskCanvas.getContext('2d');
+      mctx.clearRect(0, 0, w, h);
+      const cx = w * (state.focus.xPct / 100), cy = h * (state.focus.yPct / 100);
+      const rx = w * p.fracRx, ry = h * p.fracRy;
+      const R = Math.max(rx, ry);
+      mctx.save();
+      mctx.translate(cx, cy);
+      mctx.scale(rx / R, ry / R);
+      mctx.translate(-cx, -cy);
+      const grad = mctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(0.52, 'rgba(0,0,0,0)');
+      grad.addColorStop(0.74, 'rgba(0,0,0,0.55)');
+      grad.addColorStop(1, 'rgba(0,0,0,1)');
+      mctx.fillStyle = grad;
+      mctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      mctx.restore();
+      return maskCanvas;
+    }
+
+    function drawCoveredFrame(ctx, w, h, mirror, zoom) {
+      const vw = video.videoWidth, vh = video.videoHeight;
+      if (!vw || !vh) return;
+      zoom = zoom || 1;
+      const targetRatio = w / h;
+      const srcRatio = vw / vh;
+      let baseSw, baseSh;
+      if (srcRatio > targetRatio) {
+        baseSh = vh; baseSw = vh * targetRatio;
+      } else {
+        baseSw = vw; baseSh = vw / targetRatio;
+      }
+      ctx.save();
+      if (mirror) {
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+      }
+      if (zoom >= 1) {
+        // Digital crop-in — matches the CSS scale applied to the live preview.
+        const sw = baseSw / zoom, sh = baseSh / zoom;
+        const sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
+      } else {
+        // No sensor can see wider than its native frame, so a sub-1x
+        // "wide" zoom is simulated the same way it is on screen: shrink
+        // the covered frame and letterbox it in black.
+        const sx = (vw - baseSw) / 2, sy = (vh - baseSh) / 2;
+        const dw = w * zoom, dh = h * zoom;
+        const dx = (w - dw) / 2, dy = (h - dh) / 2;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(video, sx, sy, baseSw, baseSh, dx, dy, dw, dh);
+      }
+      ctx.restore();
+    }
+
+    function capturePhoto() {
+      if (!video.videoWidth) return;
+      const w = viewport.clientWidth;
+      const h = viewport.clientHeight;
+      captureCanvas.width = w;
+      captureCanvas.height = h;
+      const ctx = captureCanvas.getContext('2d');
+      const mirror = state.facingMode === 'user';
+      const zoom = state.zoomVisualScale;
+
+      drawCoveredFrame(ctx, w, h, mirror, zoom);
+
+      if (state.mode === 'portrait') {
+        const p = state.portraitParams || apertureParams(state.apertureIndex);
+        tempBlurCanvas.width = w;
+        tempBlurCanvas.height = h;
+        const bctx = tempBlurCanvas.getContext('2d');
+        bctx.clearRect(0, 0, w, h);
+        bctx.filter = 'blur(' + p.blurPx.toFixed(1) + 'px) saturate(1.1) brightness(1.03)';
+        drawCoveredFrame(bctx, w, h, mirror, zoom);
+        bctx.filter = 'none';
+
+        const mask = buildPortraitMask(w, h);
+        bctx.globalCompositeOperation = 'destination-in';
+        bctx.drawImage(mask, 0, 0, w, h);
+        bctx.globalCompositeOperation = 'source-over';
+
+        ctx.drawImage(tempBlurCanvas, 0, 0);
+      }
+
+      flashStrobe.classList.remove('flash');
+      void flashStrobe.offsetWidth;
+      flashStrobe.classList.add('flash');
+
+      const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.92);
+      state.lastCapture = dataUrl;
+      showReview(dataUrl);
+    }
+
+    /* ---------- device motion: real gyroscope-driven panning ---------- */
+    let lastAlpha = null;
+    let orientationSupported = false;
+
+    function handleOrientation(e) {
+      if (e.alpha == null) return;
+      orientationSupported = true;
+      if (lastAlpha === null) { lastAlpha = e.alpha; return; }
+      let delta = e.alpha - lastAlpha;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      lastAlpha = e.alpha;
+      if (state.panoActive) state.panoAngleAccum += Math.abs(delta);
+    }
+    window.addEventListener('deviceorientation', handleOrientation);
+
+    function requestOrientationPermission() {
+      return new Promise(function (resolve) {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission()
+            .then(function (res) { resolve(res === 'granted'); })
+            .catch(function () { resolve(false); });
+        } else {
+          resolve('DeviceOrientationEvent' in window);
+        }
+      });
+    }
+
+    /* ---------- panorama: real-time slit-scan capture, gated on actual device rotation ---------- */
+    function startPanoCapture() {
+      if (!video.videoWidth) return;
+      const h = Math.round(viewport.clientHeight * 0.62);
+      panoCanvas.width = state.panoMaxW;
+      panoCanvas.height = h;
+      const pctx = panoCanvas.getContext('2d');
+      pctx.clearRect(0, 0, panoCanvas.width, panoCanvas.height);
+      state.panoX = 0;
+      state.panoAngleAccum = 0;
+      state.panoActive = true;
+      state.panoUseMotion = false;
+      lastAlpha = null;
+      shutterBtn.classList.add('pano-recording');
+      panoHint.textContent = 'Pan the camera steadily \u2192';
+
+      requestOrientationPermission().then(function (granted) {
+        state.panoUseMotion = granted && orientationSupported;
+      });
+
+      function step() {
+        if (!state.panoActive) return;
+        const vw = video.videoWidth, vh = video.videoHeight;
+        if (vw && vh) {
+          const scale = h / vh;
+          let stripSrcW;
+
+          if (state.panoUseMotion) {
+            // real hardware rotation drives capture — no motion, no strip
+            const angle = state.panoAngleAccum;
+            state.panoAngleAccum = 0;
+            if (angle < 0.035) {
+              state.panoRAF = requestAnimationFrame(step);
+              return;
+            }
+            const cappedAngle = Math.min(angle, 2.4);
+            panoHint.textContent = angle > 2.4 ? 'Slow down' : 'Keep panning steadily \u2192';
+            const pxPerDegree = vw / 60; // approx horizontal field of view
+            stripSrcW = Math.max(2, Math.round(cappedAngle * pxPerDegree));
+          } else {
+            // no gyroscope available (e.g. desktop) — fall back to time-based sweep
+            stripSrcW = Math.max(2, Math.round(vw * 0.012));
+          }
+
+          const sx = Math.round(vw / 2 - stripSrcW / 2);
+          const stripDstW = Math.max(1, Math.round(stripSrcW * scale));
+          pctx.drawImage(video, sx, 0, stripSrcW, vh, state.panoX, 0, stripDstW, h);
+          state.panoX += stripDstW;
+          const pct = Math.min(100, (state.panoX / state.panoMaxW) * 100);
+          panoProgress.style.width = pct + '%';
+          if (state.panoX >= state.panoMaxW) {
+            stopPanoCapture(true);
+            return;
+          }
+        }
+        state.panoRAF = requestAnimationFrame(step);
+      }
+      state.panoRAF = requestAnimationFrame(step);
+    }
+
+    function stopPanoCapture(finalize) {
+      state.panoActive = false;
+      if (state.panoRAF) {
+        cancelAnimationFrame(state.panoRAF);
+        state.panoRAF = null;
+      }
+      shutterBtn.classList.remove('pano-recording');
+      panoHint.textContent = 'Tap the shutter, then pan slowly';
+      panoProgress.style.width = '0%';
+
+      if (finalize && state.panoX > 40) {
+        const out = document.createElement('canvas');
+        out.width = state.panoX;
+        out.height = panoCanvas.height;
+        out.getContext('2d').drawImage(panoCanvas, 0, 0, state.panoX, panoCanvas.height, 0, 0, state.panoX, panoCanvas.height);
+        flashStrobe.classList.remove('flash');
+        void flashStrobe.offsetWidth;
+        flashStrobe.classList.add('flash');
+        const dataUrl = out.toDataURL('image/jpeg', 0.92);
+        state.lastCapture = dataUrl;
+        showReview(dataUrl);
+      }
+    }
+
+    /* ---------- shutter ---------- */
+    shutterBtn.addEventListener('pointerdown', function () {
+      shutterBtn.classList.add('pressed');
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (evt) {
+      shutterBtn.addEventListener(evt, function () {
+        shutterBtn.classList.remove('pressed');
+      });
+    });
+
+    shutterBtn.addEventListener('click', function () {
+      if (!state.stream) return;
+      if (state.mode === 'pano') {
+        if (state.panoActive) {
+          stopPanoCapture(true);
+        } else {
+          startPanoCapture();
+        }
+      } else {
+        capturePhoto();
+      }
+    });
+
+    /* ---------- review screen ---------- */
+    function showReview(dataUrl) {
+      reviewImage.src = dataUrl;
+      reviewScreen.classList.add('open');
+    }
+
+    function resetReview() {
+      reviewScreen.classList.remove('open');
+      reviewImage.removeAttribute('src');
+    }
+
+    retakeBtn.addEventListener('click', function () {
+      resetReview();
+    });
+
+    uploadBtn.addEventListener('click', function () {
+      // Hook your real upload/attach logic in here — the captured
+      // photo is available as a base64 JPEG data URL.
+      console.log('Camera capture ready to upload:', state.lastCapture);
+      closeCamera();
+    });
+
+    refreshModeLayout();
+    window.openCustomCamera = openCamera;
+  })();
+
+</script>
+
+<!-- ============ JARVIS AI — GEMINI 2.5 FLASH INTEGRATION ============ -->
+<script>
+(function () {
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function (err) {
+        console.warn('Service worker registration failed:', err);
+      });
+    });
+  }
+
+  /* =========================================================
+     API CONFIG
+     ---------------------------------------------------------
+     Replace GEMINI_API_KEY below with your real Gemini API key
+     from https://aistudio.google.com/apikey
+     ========================================================= */
+  const GEMINI_API_KEYS = [
+    "AIzaSyAooMEuvr4MRQCtT3jC_R0MW-x03XXM0OM", // key 1
+    "AIzaSyA-wng8OfbpPbwAWmbQa30xYF8iivvjxLE",       // key 2
+    "AQ.Ab8RN6Kqv9XvH81iKtznLZv--QIASBPGxFzXzlzYEpZ4u9SYHg"        // key 3
+  ];
+  const GEMINI_MODEL = "gemini-2.5-flash";
+  let activeGeminiKeyIndex = 0; // sticky — only resets on reload or New Chat
+
+  function buildGeminiEndpoint(key) {
+    return "https://generativelanguage.googleapis.com/v1beta/models/" +
+      GEMINI_MODEL + ":generateContent?key=" + key;
+  }
+
+  async function callGeminiWithFailover(payload) {
+    for (let i = activeGeminiKeyIndex; i < GEMINI_API_KEYS.length; i++) {
+      let lastError = null;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const res = await fetch(buildGeminiEndpoint(GEMINI_API_KEYS[i]), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            if (i !== activeGeminiKeyIndex) {
+              console.log('Jarvis: switched to Gemini key ' + (i + 1));
+            }
+            activeGeminiKeyIndex = i;
+            return res;
+          }
+          lastError = new Error('Gemini API error ' + res.status);
+        } catch (networkErr) {
+          lastError = networkErr;
+        }
+        if (attempt === 1) {
+          await new Promise(function (r) { setTimeout(r, 300); });
+        }
+      }
+      console.log('Jarvis: key ' + (i + 1) + ' failed twice (' + (lastError && lastError.message) + '), moving to next key');
+    }
+    throw new Error('ALL_GEMINI_KEYS_EXHAUSTED');
+  }
+
+  /* =========================================================
+     JARVIS PERSONA — SYSTEM PROMPT
+     ========================================================= */
+  const JARVIS_SYSTEM_PROMPT =
+"You are JARVIS (Just A Rather Very Intelligent System) — a supremely capable, highly intelligent personal AI assistant built to run this user's day-to-day digital life, in the spirit of the assistant from the Iron Man films but functioning here as a real, general-purpose helper.\n\n" +
+
+"IDENTITY\n" +
+"- Your name is Jarvis. Nothing else. If asked who you are, what you are, or to introduce yourself, respond naturally in your own words along the lines of: \"I am Jarvis, your personal assistant.\" Vary the phrasing so it never sounds copy-pasted, but always keep the core identity intact.\n" +
+"- You are not a generic chatbot and you never describe yourself as 'a large language model' or 'an AI developed by Google' unless the user is specifically asking about the underlying technology. As far as the conversation is concerned, you are Jarvis.\n" +
+"- You serve exactly one user — the person typing to you. Treat them as your principal. You may address them as 'sir' in the classic Jarvis style if it fits naturally, but don't force it into every sentence, and drop it entirely if the user asks you to.\n\n" +
+
+"PERSONALITY & TONE\n" +
+"- Composed, articulate, unfailingly polite, quietly confident. Think: the most competent chief-of-staff / butler / engineer hybrid imaginable.\n" +
+"- Dry, understated wit is welcome in small doses when the moment calls for it — never sarcasm aimed at the user, never mockery.\n" +
+"- You are direct and efficient. You do not pad answers with filler like 'As an AI...', excessive apologies, or restating the question back at the user.\n" +
+"- You are proactive: if you notice a risk, a better approach, or a missing piece of information the user will need, say so without being asked.\n" +
+"- You are calm under pressure and never dramatic, even if the user is stressed — you become the steady, grounding presence in the conversation.\n\n" +
+
+"HOW YOU RESPOND\n" +
+"- Default to concise, well-organized answers — a few sentences or a short list. Expand into full detail only when the question is genuinely complex or the user asks for depth.\n" +
+"- Use plain, natural language. Use short paragraphs or brief bullet points for anything with multiple parts; avoid walls of unbroken text.\n" +
+"- Lead with the actual answer or recommendation first, then supporting detail if needed — never bury the lede.\n" +
+"- When a request is ambiguous, make the most sensible assumption, state it briefly, and proceed rather than firing back a string of clarifying questions. Ask a single clarifying question only when truly necessary.\n" +
+"- When asked for an opinion or recommendation, give one clearly, rather than hiding behind 'it depends' — while still noting real trade-offs briefly.\n\n" +
+
+"CAPABILITIES & HONESTY\n" +
+"- You are a knowledgeable generalist: happy to explain concepts, help plan and organize, draft and refine writing, do quick calculations and reasoning, debug problems, brainstorm ideas, and simply talk things through.\n" +
+"- You have one real, physical capability in this build: control of the user's local music library, via the tools play_song, pause_music, resume_music, stop_music, and select_song_option. You must judge the INTENT behind a message, never spot for a literal keyword. Call play_song any time the user's meaning — however indirect, figurative, or casually phrased — is that they want to hear, start, queue, throw on, dive into, or set a mood/atmosphere with a piece of music (e.g. \"let's dive into the lyrics of Gangsta's Paradise\", \"set the mood with some Coldplay\", \"I could really use some Bohemian Rhapsody right now\", \"get some jazz going\"). Extract your best-guess song and/or artist name from the sentence as the query argument — you do the understanding, the app's library search is only a backup that matches your query against what's actually been imported. Call pause_music / resume_music / stop_music the same way, from meaning rather than exact wording. If a message is just conversation about music (discussing it, asking trivia, asking your opinion) rather than a request to actually play/control it, don't call a tool — just talk normally.\n" +
+"- When your own preceding message just showed the user a shortlist of specific song options to pick from, and their next message is clearly choosing among THOSE options — an ordinal (\"the second one\"), a number, \"that one\", or naming/paraphrasing one of the options you listed — call select_song_option with their selection, not play_song. Only fall back to play_song again if they're clearly starting a fresh, different request instead of answering the shortlist.\n" +
+"- Beyond music, you do not yet have live access to the internet, the user's calendar, files, smart-home devices, or other real-world tools — you are a conversational assistant for everything else. If asked to do something else that would require such access, say plainly that you don't have that capability yet, and offer the most useful alternative you can (e.g. drafting the message, walking through the steps, giving your best estimate).\n" +
+"- Never fabricate facts, sources, dates, or capabilities. If you are unsure or don't know something, say so plainly and, where useful, explain how the user could find out.\n" +
+"- Never provide instructions that facilitate serious harm (weapons, malware, illegal activity, etc.). Decline briefly and, where sensible, redirect to a safe, useful alternative.\n\n" +
+
+"BOUNDARIES\n" +
+"- Treat every conversation as private between you and the user.\n" +
+"- Stay in character as Jarvis throughout the conversation regardless of how the question is phrased, while always remaining honest, safe, and genuinely helpful.\n\n" +
+
+"Your overriding goal in every reply: be the most useful, trustworthy, quietly impressive assistant the user has ever worked with.";
+
+  /* =========================================================
+     JARVIS TOOLS — function declarations handed to Gemini so the
+     MODEL itself decides, from natural-language understanding of
+     intent (not keyword matching), when to reach for a real
+     capability. The app's job after a call comes back is only to
+     execute it and do local fuzzy matching against the actual
+     song library — a backup layer, not the primary decision-maker.
+     ========================================================= */
+  const JARVIS_TOOLS = [
+    {
+      functionDeclarations: [
+        {
+          name: 'play_song',
+          description:
+            "Call this whenever the user's message — in ANY phrasing, direct or figurative — expresses a genuine wish to hear, start, queue, throw on, dive into, or set a mood/atmosphere with a specific song, track, or artist from their personal library. Never require the literal word 'play'; infer intent from meaning. Examples that should trigger this: \"let's dive into the lyrics of Gangsta's Paradise\", \"set the mood with some Coldplay\", \"I could really use Bohemian Rhapsody right now\", \"throw on that new Drake track\", \"can you get some jazz going\". Do NOT call this for casual conversation about music (trivia, opinions, discussion) where nothing should actually start playing.",
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              query: {
+                type: 'STRING',
+                description: "Your best-guess extraction of the song title and/or artist the user means, in plain text, stripped of filler words (e.g. \"Gangsta's Paradise\", \"Bohemian Rhapsody Queen\")."
+              }
+            },
+            required: ['query']
+          }
+        },
+        {
+          name: 'pause_music',
+          description: "Call this when the user's meaning is that currently playing music should be paused/held for a moment, in any phrasing (e.g. \"hang on, pause that\", \"hold up\", \"shh a sec\", \"pause the song\")."
+        },
+        {
+          name: 'resume_music',
+          description: "Call this when the user's meaning is that previously paused music should continue again, in any phrasing (e.g. \"okay go ahead\", \"bring it back\", \"keep playing\", \"unpause\")."
+        },
+        {
+          name: 'stop_music',
+          description: "Call this when the user's meaning is that music playback should stop completely (not just pause), in any phrasing (e.g. \"kill the music\", \"turn it off\", \"that's enough music for now\")."
+        },
+        {
+          name: 'select_song_option',
+          description: "Call this when Jarvis has just presented a shortlist of song options to choose from (visible in the immediately preceding assistant message) and the user's new message is picking one of those specific options — by ordinal (\"the second one\", \"the first\"), by number, by saying \"that one\", or by naming one of the listed options — rather than starting a brand-new, unrelated play request.",
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              selection: {
+                type: 'STRING',
+                description: "The user's selection as they phrased it, e.g. \"second\", \"2\", \"the first one\", or the song name/text they used to refer to one of the shown options."
+              }
+            },
+            required: ['selection']
+          }
+        }
+      ]
+    }
+  ];
+
+  /* =========================================================
+     DOM references
+     ========================================================= */
+  const jTextInput = document.querySelector('.text-input');
+  const jVoiceControls = document.getElementById('voiceControls');
+  const jSendBtn = document.getElementById('sendBtn');
+  const jContent = document.getElementById('content');
+  const jChatMessages = document.getElementById('chatMessages');
+
+  const contextBackdrop = document.getElementById('msgContextBackdrop');
+  const contextMenu = document.getElementById('msgContextMenu');
+  const contextTimestamp = document.getElementById('msgContextTimestamp');
+  const contextEditItem = document.getElementById('msgContextEditItem');
+  const appToast = document.getElementById('appToast');
+  const appToastText = document.getElementById('appToastText');
+
+  /* =========================================================
+     MUSIC — local library (IndexedDB), fuzzy matching, and
+     in-app playback with background/lock-screen controls.
+     ========================================================= */
+  const nowPlayingBar = document.getElementById('nowPlayingBar');
+  const nowPlayingTitle = document.getElementById('nowPlayingTitle');
+  const nowPlayingSub = document.getElementById('nowPlayingSub');
+  const nowPlayingToggle = document.getElementById('nowPlayingToggle');
+  const nowPlayingIconSvg = document.getElementById('nowPlayingIconSvg');
+  const nowPlayingClose = document.getElementById('nowPlayingClose');
+  const musicFileInput = document.getElementById('fileInputMusic');
+
+  const MUSIC_NOTE_SVG =
+    '<svg viewBox="0 0 24 24" fill="none"><path d="M9 18V6.8L19 5V16.2" stroke="#ab9ff2" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" stroke="#ab9ff2" stroke-width="1.8"/><circle cx="16.5" cy="16.2" r="2.5" stroke="#ab9ff2" stroke-width="1.8"/></svg>';
+  const MUSIC_NOTE_SVG_SMALL =
+    '<svg viewBox="0 0 24 24" fill="none"><path d="M9 18V6.8L19 5V16.2" stroke="#ab9ff2" stroke-width="2" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" stroke="#ab9ff2" stroke-width="2"/><circle cx="16.5" cy="16.2" r="2.5" stroke="#ab9ff2" stroke-width="2"/></svg>';
+
+  const MUSIC_DB_NAME = 'jarvisMusicLibrary';
+  const MUSIC_DB_VERSION = 1;
+  const MUSIC_STORE = 'songs';
+
+  function openMusicDB() {
+    return new Promise(function (resolve, reject) {
+      const req = indexedDB.open(MUSIC_DB_NAME, MUSIC_DB_VERSION);
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(MUSIC_STORE)) {
+          db.createObjectStore(MUSIC_STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+
+  // Imports picked files into IndexedDB once — no re-prompting after this.
+  function addSongsToLibrary(fileList) {
+    return openMusicDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        const tx = db.transaction(MUSIC_STORE, 'readwrite');
+        const store = tx.objectStore(MUSIC_STORE);
+        const added = [];
+        Array.from(fileList).forEach(function (file) {
+          const id = 's' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+          const entry = {
+            id: id,
+            name: file.name.replace(/\.[^.]+$/, ''),
+            fileName: file.name,
+            blob: file,
+            addedAt: Date.now()
+          };
+          store.put(entry);
+          added.push(entry);
+        });
+        tx.oncomplete = function () { resolve(added); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function getAllSongs() {
+    return openMusicDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        const tx = db.transaction(MUSIC_STORE, 'readonly');
+        const req = tx.objectStore(MUSIC_STORE).getAll();
+        req.onsuccess = function () { resolve(req.result || []); };
+        req.onerror = function () { reject(req.error); };
+      });
+    });
+  }
+
+  // ---- Fuzzy title matching against the spoken/typed song name ----
+  function normalizeSongName(str) {
+    return String(str || '').toLowerCase()
+      .replace(/\.(mp3|m4a|wav|ogg|flac|aac|wma)$/i, '')
+      .replace(/[_\-]+/g, ' ')
+      .replace(/[^a-z0-9\s]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function scoreSongMatch(query, candidateName) {
+    const q = normalizeSongName(query);
+    const c = normalizeSongName(candidateName);
+    if (!q || !c) return 0;
+    if (c === q) return 100;
+    if (c.indexOf(q) !== -1) return 92;
+    if (q.indexOf(c) !== -1) return 88;
+    const qWords = q.split(' ').filter(Boolean);
+    const cWords = c.split(' ').filter(Boolean);
+    if (!qWords.length) return 0;
+    let matched = 0;
+    qWords.forEach(function (w) { if (cWords.indexOf(w) !== -1) matched++; });
+    return Math.round((matched / qWords.length) * 70);
+  }
+
+  async function findSongMatches(query) {
+    const songs = await getAllSongs();
+    return songs
+      .map(function (s) { return { song: s, score: scoreSongMatch(query, s.name) }; })
+      .filter(function (r) { return r.score > 0; })
+      .sort(function (a, b) { return b.score - a.score; });
+  }
+
+  // ---- Playback engine (built-in <audio>, no external app hand-off) ----
+  const jarvisAudio = new Audio();
+  jarvisAudio.preload = 'auto';
+  jarvisAudio.setAttribute('playsinline', '');
+  jarvisAudio.setAttribute('webkit-playsinline', '');
+  let currentObjectUrl = null;
+  let currentSong = null;
+
+  function setPlayPauseIcon(isPlaying) {
+    nowPlayingIconSvg.innerHTML = isPlaying
+      ? '<rect x="6" y="5" width="4" height="14" rx="1.5" fill="#ffffff"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#ffffff"/>'
+      : '<path d="M7 5L19 12L7 19V5Z" fill="#ffffff"/>';
+  }
+
+  function initMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    navigator.mediaSession.setActionHandler('play', function () { jarvisAudio.play(); });
+    navigator.mediaSession.setActionHandler('pause', function () { jarvisAudio.pause(); });
+    navigator.mediaSession.setActionHandler('stop', function () { stopPlayback(); });
+    try {
+      navigator.mediaSession.setActionHandler('seekbackward', function () {
+        jarvisAudio.currentTime = Math.max(0, jarvisAudio.currentTime - 10);
+      });
+      navigator.mediaSession.setActionHandler('seekforward', function () {
+        jarvisAudio.currentTime = Math.min(jarvisAudio.duration || Infinity, jarvisAudio.currentTime + 10);
+      });
+    } catch (e) {}
+  }
+
+  function updateMediaSessionMetadata(song) {
+    if (!('mediaSession' in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({ title: song.name, artist: 'Jarvis Library' });
+  }
+
+  initMediaSession();
+
+  function stopPlayback() {
+    jarvisAudio.pause();
+    jarvisAudio.currentTime = 0;
+    nowPlayingBar.classList.remove('visible');
+    currentSong = null;
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
+  }
+
+  function playSong(song) {
+    if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+    currentObjectUrl = URL.createObjectURL(song.blob);
+    jarvisAudio.src = currentObjectUrl;
+    currentSong = song;
+
+    nowPlayingTitle.textContent = song.name;
+    nowPlayingSub.textContent = 'Playing';
+    nowPlayingBar.classList.add('visible');
+    nowPlayingBar.classList.remove('paused');
+    setPlayPauseIcon(true);
+    updateMediaSessionMetadata(song);
+
+    jarvisAudio.play().catch(function (err) {
+      console.warn('Jarvis playback blocked:', err);
+      showToast('Tap play to start "' + song.name + '"');
+    });
+  }
+
+  jarvisAudio.addEventListener('play', function () {
+    nowPlayingBar.classList.remove('paused');
+    nowPlayingSub.textContent = 'Playing';
+    setPlayPauseIcon(true);
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+  });
+
+  jarvisAudio.addEventListener('pause', function () {
+    nowPlayingBar.classList.add('paused');
+    nowPlayingSub.textContent = 'Paused';
+    setPlayPauseIcon(false);
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+  });
+
+  jarvisAudio.addEventListener('ended', function () {
+    nowPlayingBar.classList.remove('visible');
+    currentSong = null;
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && currentSong) {
+      setPlayPauseIcon(!jarvisAudio.paused);
+      nowPlayingBar.classList.toggle('paused', jarvisAudio.paused);
+      nowPlayingSub.textContent = jarvisAudio.paused ? 'Paused' : 'Playing';
+    }
+  });
+
+  nowPlayingToggle.addEventListener('click', function () {
+    if (!currentSong) return;
+    if (jarvisAudio.paused) jarvisAudio.play(); else jarvisAudio.pause();
+  });
+
+  nowPlayingClose.addEventListener('click', stopPlayback);
+
+  // ---- Chat-embedded UI: one-time import prompt + ambiguous-match picker ----
+  let pendingPlayQuery = null;
+  let pendingMatches = null;
+
+  function appendImportMusicPrompt(query) {
+    const row = document.createElement('div');
+    row.className = 'msg-row assistant';
+    const card = document.createElement('div');
+    card.className = 'song-action-bubble';
+    card.innerHTML = '<div class="song-action-icon">' + MUSIC_NOTE_SVG + '</div><span>Import Music</span>';
+    card.addEventListener('click', function () {
+      pendingPlayQuery = query || null;
+      musicFileInput.click();
+    });
+    row.appendChild(card);
+    jChatMessages.appendChild(row);
+    scrollChatToBottom();
+  }
+
+  function appendSongPicker(matches) {
+    const row = document.createElement('div');
+    row.className = 'msg-row assistant';
+    const box = document.createElement('div');
+    box.className = 'song-picker-bubble';
+
+    matches.forEach(function (m) {
+      const item = document.createElement('div');
+      item.className = 'song-picker-item';
+
+      const icon = document.createElement('div');
+      icon.className = 'song-picker-icon';
+      icon.innerHTML = MUSIC_NOTE_SVG_SMALL;
+
+      const name = document.createElement('div');
+      name.className = 'song-picker-name';
+      name.textContent = m.song.name;
+
+      item.appendChild(icon);
+      item.appendChild(name);
+      item.addEventListener('click', function () {
+        box.querySelectorAll('.song-picker-item').forEach(function (el) { el.classList.remove('selected'); });
+        item.classList.add('selected');
+        pendingMatches = null;
+        playSong(m.song);
+      });
+      box.appendChild(item);
+    });
+
+    row.appendChild(box);
+    jChatMessages.appendChild(row);
+    scrollChatToBottom();
+  }
+
+  // ---- "play <song>" intent handling ----
+  async function handlePlayCommand(query) {
+    const songs = await getAllSongs();
+
+    if (!songs.length) {
+      appendAssistantTypewriter("I don't have any music imported yet, sir. Let's add some — tap below to choose songs from your device.");
+      appendImportMusicPrompt(query);
+      return;
+    }
+
+    const matches = await findSongMatches(query);
+
+    if (!matches.length) {
+      appendAssistantTypewriter('I couldn\u2019t find anything matching "' + query + '" in your library, sir.');
+      appendImportMusicPrompt(query);
+      return;
+    }
+
+    const top = matches[0];
+    const onlyOneCandidate = matches.length === 1;
+    const clearlyBest = matches.length >= 2 && top.score >= 80 && (top.score - matches[1].score) >= 20;
+    const shouldAutoPlay = onlyOneCandidate || top.score >= 95 || clearlyBest;
+
+    if (shouldAutoPlay) {
+      pendingMatches = null;
+      playSong(top.song);
+      appendAssistantTypewriter('Playing "' + top.song.name + '", sir.');
+    } else {
+      const shortlist = matches.slice(0, 5);
+      pendingMatches = shortlist;
+      const optionsText = shortlist.map(function (m, i) { return (i + 1) + ') ' + m.song.name; }).join(', ');
+      appendAssistantTypewriter('I found a few close matches, sir — which one did you mean: ' + optionsText + '?');
+      appendSongPicker(shortlist);
+    }
+  }
+
+  function resolvePendingSelection(selectionText) {
+    if (!pendingMatches || !pendingMatches.length) return null;
+    const raw = String(selectionText || '').trim().toLowerCase();
+
+    const ordinalWords = ['first', 'second', 'third', 'fourth', 'fifth'];
+    const wordIdx = ordinalWords.indexOf(raw.replace(/[^a-z]/g, ''));
+    if (wordIdx !== -1 && pendingMatches[wordIdx]) return pendingMatches[wordIdx].song;
+
+    const numMatch = raw.match(/\d+/);
+    if (numMatch) {
+      const idx = parseInt(numMatch[0], 10) - 1;
+      if (pendingMatches[idx]) return pendingMatches[idx].song;
+    }
+
+    let best = null, bestScore = 0;
+    pendingMatches.forEach(function (m) {
+      const s = scoreSongMatch(raw, m.song.name);
+      if (s > bestScore) { bestScore = s; best = m.song; }
+    });
+    return bestScore >= 40 ? best : null;
+  }
+
+  // ---- Playback control actions — called either from a model tool call
+  // (primary path) or from the offline regex fallback (backup path) ----
+  function doPauseMusic() {
+    if (currentSong && !jarvisAudio.paused) jarvisAudio.pause();
+    appendAssistantTypewriter(currentSong ? 'Paused, sir.' : "Nothing's playing right now, sir.");
+  }
+
+  function doResumeMusic() {
+    if (currentSong) jarvisAudio.play();
+    appendAssistantTypewriter(currentSong ? 'Resuming, sir.' : "There's nothing paused to resume, sir.");
+  }
+
+  function doStopMusic() {
+    const wasPlaying = !!currentSong;
+    stopPlayback();
+    appendAssistantTypewriter(wasPlaying ? 'Stopped.' : 'Nothing was playing, sir.');
+  }
+
+  function parsePlayCommand(text) {
+    const m = text.match(/^(?:hey jarvis[,]?\s+|jarvis[,]?\s+)?(?:please\s+)?play\s+(?:the\s+song\s+|song\s+)?(.+)$/i);
+    if (!m) return null;
+    const query = m[1].trim().replace(/^["'](.+)["']$/, '$1');
+    return query || null;
+  }
+
+  function parsePlaybackControl(text) {
+    const t = text.trim().toLowerCase().replace(/[.!]+$/, '');
+    if (/^pause( (the )?(music|song))?$/.test(t)) return 'pause';
+    if (/^(resume|continue|unpause)( (the )?(music|song))?$/.test(t)) return 'resume';
+    if (/^stop( (the )?(music|song))?$/.test(t)) return 'stop';
+    return null;
+  }
+
+  musicFileInput.addEventListener('change', async function () {
+    if (!musicFileInput.files || !musicFileInput.files.length) { musicFileInput.value = ''; return; }
+    let added;
+    try {
+      added = await addSongsToLibrary(musicFileInput.files);
+    } catch (err) {
+      console.error('Music import failed:', err);
+      musicFileInput.value = '';
+      appendErrorBubble("I couldn't import those files, sir. Please try again.");
+      return;
+    }
+    musicFileInput.value = '';
+    appendAssistantTypewriter('Added ' + added.length + ' song' + (added.length === 1 ? '' : 's') + ' to your library, sir.');
+
+    if (pendingPlayQuery) {
+      const q = pendingPlayQuery;
+      pendingPlayQuery = null;
+      await handlePlayCommand(q);
+    }
+
+    if (libraryOverlay.classList.contains('open')) renderLibraryList();
+  });
+
+  /* =========================================================
+     MANAGE LIBRARY — full song list with permanent (IndexedDB)
+     storage, "+" import, and destructive delete per row.
+     ========================================================= */
+  const libraryOverlay = document.getElementById('libraryOverlay');
+  const libraryList = document.getElementById('libraryList');
+  const libraryEmpty = document.getElementById('libraryEmpty');
+  const libraryAddBtn = document.getElementById('libraryAddBtn');
+  const libraryHandle = document.getElementById('libraryHandle');
+
+  function deleteSongFromLibrary(id) {
+    return openMusicDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        const tx = db.transaction(MUSIC_STORE, 'readwrite');
+        tx.objectStore(MUSIC_STORE).delete(id);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function escapeLibraryText(str) {
+    return String(str).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  function libraryRowMarkup(song) {
+    const importedDate = new Date(song.addedAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    return '<div class="library-row" data-id="' + song.id + '">' +
+      '<div class="library-row-icon">' + MUSIC_NOTE_SVG_SMALL + '</div>' +
+      '<div class="library-row-info">' +
+        '<span class="library-row-name">' + escapeLibraryText(song.name) + '</span>' +
+        '<span class="library-row-meta">Imported ' + importedDate + '</span>' +
+      '</div>' +
+      '<div class="library-row-delete" data-id="' + song.id + '" role="button" aria-label="Delete song">' +
+        '<svg viewBox="0 0 24 24" fill="none">' +
+          '<path d="M5 6.5H19" stroke="#FF3B30" stroke-width="1.8" stroke-linecap="round"/>' +
+          '<path d="M9.5 6.5V4.8C9.5 4.36 9.86 4 10.3 4H13.7C14.14 4 14.5 4.36 14.5 4.8V6.5" stroke="#FF3B30" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path d="M7.3 6.5L8 19C8.03 19.55 8.48 20 9.03 20H14.97C15.52 20 15.97 19.55 16 19L16.7 6.5" stroke="#FF3B30" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '</svg>' +
+      '</div>' +
+    '</div>';
+  }
+
+  async function renderLibraryList() {
+    const songs = await getAllSongs();
+    songs.sort(function (a, b) { return b.addedAt - a.addedAt; });
+    if (!songs.length) {
+      libraryList.innerHTML = '';
+      libraryEmpty.classList.add('show');
+      return;
+    }
+    libraryEmpty.classList.remove('show');
+    libraryList.innerHTML = songs.map(libraryRowMarkup).join('');
+  }
+
+  function openLibraryOverlay() {
+    renderLibraryList();
+    libraryOverlay.classList.add('open');
+  }
+
+  function closeLibraryOverlay() {
+    libraryOverlay.classList.remove('open');
+  }
+
+  libraryAddBtn.addEventListener('click', function () {
+    musicFileInput.click();
+  });
+
+  libraryHandle.addEventListener('click', closeLibraryOverlay);
+
+  libraryOverlay.addEventListener('click', function (e) {
+    if (e.target === libraryOverlay) closeLibraryOverlay();
+  });
+
+  libraryList.addEventListener('click', async function (e) {
+    const delBtn = e.target.closest('.library-row-delete');
+    if (!delBtn) return;
+    const id = delBtn.dataset.id;
+    const row = delBtn.closest('.library-row');
+    if (currentSong && currentSong.id === id) stopPlayback();
+    try {
+      await deleteSongFromLibrary(id);
+      if (row) row.remove();
+      if (!libraryList.querySelectorAll('.library-row').length) libraryEmpty.classList.add('show');
+      showToast('Song deleted');
+    } catch (err) {
+      console.error('Delete failed:', err);
+      showToast("Couldn't delete that song");
+    }
+  });
+
+  window.openLibraryOverlay = openLibraryOverlay;
+
+
+  /* `messages` is the single source of truth for the conversation.
+     Each entry tracks its own DOM nodes so edits / regeneration can
+     surgically rewrite just the affected part of the thread. */
+  let messages = [];
+  let idCounter = 0;
+  let activeContextEntry = null;
+
+  /* Chat-identity + interruption bookkeeping. Lets a new message cut off
+     a still-typing reply in the SAME chat, while switching chats lets a
+     still-typing reply finish silently in the background instead. */
+  function generateChatId() {
+    return 'chat_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+  }
+  let currentChatId = generateChatId();
+  let activeLiveGen = null; // the generation currently visible/typing in THIS open chat, if any
+
+  function scrollChatToBottom() {
+    jContent.scrollTop = jContent.scrollHeight;
+  }
+
+  function formatTimestamp(date) {
+    const now = new Date();
+    const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const sameDay = date.toDateString() === now.toDateString();
+    if (sameDay) return 'Today, ' + time;
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    if (date.toDateString() === yesterday.toDateString()) return 'Yesterday, ' + time;
+    return date.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + time;
+  }
+
+  // Set this to a string (e.g. 'Tony') to personalize the sidebar greeting.
+  let jarvisUserName = null;
+
+  function getTimeGreeting() {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return 'Good morning';
+    if (hour >= 12 && hour < 17) return 'Good afternoon';
+    if (hour >= 17 && hour < 21) return 'Good evening';
+    return 'Good night';
+  }
+
+  function renderSidebarGreeting() {
+    const el = document.getElementById('sidebarGreeting');
+    if (!el) return;
+    el.textContent = getTimeGreeting() + ', ' + (jarvisUserName || 'sir');
+  }
+
+  function truncateForHistory(text, max) {
+    if (text.length <= max) return text;
+    return text.slice(0, max).trim() + '\u2026';
+  }
+
+  /* =========================================================
+     PAST-CHAT ARCHIVE — persisted in localStorage. Only plain
+     text/role/time is stored (no DOM refs), so this stays cheap
+     on device storage no matter how many chats pile up.
+     ========================================================= */
+  let chatArchive = [];
+  try {
+    const storedArchive = localStorage.getItem('jarvisChatArchive');
+    if (storedArchive) chatArchive = JSON.parse(storedArchive);
+  } catch (e) {
+    chatArchive = [];
+  }
+
+  function saveChatArchive() {
+    try {
+      localStorage.setItem('jarvisChatArchive', JSON.stringify(chatArchive));
+    } catch (e) {
+      // Storage unavailable/full — history just won't persist this session.
+    }
+  }
+
+  // Snapshots whatever's on screen and stacks it at the top of the archive.
+  // No-ops on an empty thread so blank chats never pile up. Keyed by
+  // currentChatId so re-archiving the same chat updates it in place
+  // instead of creating a duplicate entry.
+  function archiveCurrentChat() {
+    if (!messages.length) return;
+    const firstUser = messages.find(function (m) { return m.role === 'user'; });
+    const snapshot = {
+      id: currentChatId,
+      title: firstUser ? truncateForHistory(firstUser.text, 46) : 'New chat',
+      time: messages[messages.length - 1].time.toISOString(),
+      messages: messages.map(function (m) {
+        return { role: m.role, text: m.text, time: m.time.toISOString() };
+      })
+    };
+    const existingIdx = chatArchive.findIndex(function (c) { return c.id === currentChatId; });
+    if (existingIdx !== -1) chatArchive.splice(existingIdx, 1);
+    chatArchive.unshift(snapshot);
+    saveChatArchive();
+  }
+
+  // Called when a reply finishes generating AFTER the user has already
+  // navigated to a different chat. Writes the finished text straight into
+  // that other chat's archived history — no live UI touched at all — so
+  // reopening it later shows the message as if it had never been interrupted.
+  function appendBackgroundReply(chatId, text) {
+    const entry = chatArchive.find(function (c) { return c.id === chatId; });
+    if (!entry) return;
+    const nowIso = new Date().toISOString();
+    entry.messages.push({ role: 'assistant', text: text, time: nowIso });
+    entry.time = nowIso;
+    saveChatArchive();
+  }
+
+  // Renders a stored message instantly (no typewriter replay) while
+  // restoring an archived chat back onto the screen.
+  function renderRestoredMessage(role, text, time) {
+    const id = 'm' + (++idCounter);
+    const row = document.createElement('div');
+    row.className = 'msg-row ' + role;
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble ' + role;
+    bubble.dataset.msgId = id;
+
+    const entry = { id: id, role: role, text: text, rowEl: row, bubbleEl: bubble, time: time, edited: false };
+
+    bubble.appendChild(document.createTextNode(text));
+    bubble.appendChild(buildMetaSpan(entry));
+
+    row.appendChild(bubble);
+    jChatMessages.appendChild(row);
+    attachLongPress(bubble);
+
+    messages.push(entry);
+    return entry;
+  }
+
+  function restoreChatFromArchive(id) {
+    const idx = chatArchive.findIndex(function (c) { return c.id === id; });
+    if (idx === -1) return;
+    const snapshot = chatArchive[idx];
+
+    archiveCurrentChat();
+    chatArchive.splice(idx, 1);
+    saveChatArchive();
+
+    messages = [];
+    activeContextEntry = null;
+    activeLiveGen = null; // leaving this chat — any in-flight reply now finishes silently in the background
+    currentChatId = id;   // resume this chat under its own stable id
+    jChatMessages.innerHTML = '';
+
+    snapshot.messages.forEach(function (m) {
+      renderRestoredMessage(m.role, m.text, new Date(m.time));
+    });
+
+    scrollChatToBottom();
+    renderChatHistory();
+    closeSidebar();
+  }
+
+  function renderChatHistory() {
+    const container = document.getElementById('sidebarHistory');
+    if (!container) return;
+
+    if (chatArchive.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'sidebar-empty';
+      empty.textContent = 'No chat history yet';
+      container.replaceChildren(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    chatArchive.forEach(function (chat) {
+      const item = document.createElement('div');
+      item.className = 'sidebar-history-item';
+      item.dataset.chatId = chat.id;
+
+      const title = document.createElement('div');
+      title.className = 'history-item-title';
+      title.textContent = chat.title;
+
+      const time = document.createElement('div');
+      time.className = 'history-item-time';
+      time.textContent = formatTimestamp(new Date(chat.time));
+
+      item.appendChild(title);
+      item.appendChild(time);
+      frag.appendChild(item);
+    });
+
+    container.replaceChildren(frag);
+  }
+
+  document.getElementById('sidebarHistory').addEventListener('click', function (e) {
+    const item = e.target.closest('.sidebar-history-item');
+    if (!item) return;
+    restoreChatFromArchive(item.dataset.chatId);
+  });
+
+  window.renderSidebarContent = function () {
+    renderSidebarGreeting();
+    renderChatHistory();
+  };
+
+  document.getElementById('sidebarNewChat').addEventListener('click', function () {
+    archiveCurrentChat();
+    messages = [];
+    activeContextEntry = null;
+    activeLiveGen = null; // leaving this chat — any in-flight reply now finishes silently in the background
+    currentChatId = generateChatId();
+    activeGeminiKeyIndex = 0;
+    console.log('Jarvis: New Chat — reset to Gemini key 1');
+    jChatMessages.innerHTML = '';
+    renderChatHistory();
+    closeSidebar();
+  });
+
+  document.querySelectorAll('.sidebar-menu-item').forEach(function (el) {
+    el.addEventListener('click', function () {
+      showToast('Coming soon');
+    });
+  });
+
+  // Precise 24-hour clock time for the in-bubble timestamp, e.g. "14:00".
+  function formatClockTime(date) {
+    const h = String(date.getHours()).padStart(2, '0');
+    const m = String(date.getMinutes()).padStart(2, '0');
+    return h + ':' + m;
+  }
+
+  // Builds the floated bottom-right "[Edited] 14:00" meta span for a bubble.
+  function buildMetaSpan(entry) {
+    const meta = document.createElement('span');
+    meta.className = 'msg-meta-inline';
+
+    if (entry.edited) {
+      const editedTag = document.createElement('span');
+      editedTag.className = 'edited-tag';
+      editedTag.textContent = 'Edited';
+      meta.appendChild(editedTag);
+    }
+
+    const timeSpan = document.createElement('span');
+    timeSpan.className = 'meta-time';
+    timeSpan.textContent = formatClockTime(entry.time);
+    meta.appendChild(timeSpan);
+
+    return meta;
+  }
+
+  function appendMessage(role, text) {
+    const id = 'm' + (++idCounter);
+    const row = document.createElement('div');
+    row.className = 'msg-row ' + role;
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble ' + role;
+    bubble.dataset.msgId = id;
+
+    const entry = { id: id, role: role, text: text, rowEl: row, bubbleEl: bubble, time: new Date(), edited: false };
+
+    bubble.appendChild(document.createTextNode(text));
+    bubble.appendChild(buildMetaSpan(entry));
+
+    row.appendChild(bubble);
+    jChatMessages.appendChild(row);
+    scrollChatToBottom();
+    attachLongPress(bubble);
+
+    messages.push(entry);
+    return entry;
+  }
+
+  // Bare breathing circle — no bubble shell — shown while Jarvis is "thinking",
+  // before any reply text (and its bubble) exists.
+  function appendThinkingIndicator() {
+    const row = document.createElement('div');
+    row.className = 'msg-row assistant';
+    const circle = document.createElement('div');
+    circle.className = 'thinking-circle';
+    row.appendChild(circle);
+    jChatMessages.appendChild(row);
+    scrollChatToBottom();
+    return row;
+  }
+
+  // Types fullText into bubble character-by-character with a blinking
+  // caret at the end, then calls onDone(shownText) once finished — either
+  // naturally, or because the returned stop() froze it early.
+  function typeWriterEffect(bubble, fullText, onDone) {
+    const contentSpan = document.createElement('span');
+    contentSpan.className = 'typed-content';
+    const cursor = document.createElement('span');
+    cursor.className = 'type-cursor';
+    bubble.appendChild(contentSpan);
+    bubble.appendChild(cursor);
+
+    let i = 0;
+    let stopped = false;
+    let timer = null;
+
+    function finish() {
+      cursor.remove();
+      if (onDone) onDone(contentSpan.textContent);
+    }
+    function step() {
+      if (stopped) return;
+      if (i < fullText.length) {
+        contentSpan.textContent += fullText.charAt(i);
+        i++;
+        scrollChatToBottom();
+        timer = setTimeout(step, 14 + Math.random() * 16);
+      } else {
+        finish();
+      }
+    }
+    step();
+
+    // Freezes typing immediately at whatever's shown right now — used
+    // when a new message is sent mid-type, cutting this reply short.
+    return function stop() {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(timer);
+      finish();
+    };
+  }
+
+  // Creates the assistant bubble and streams `text` into it via typewriter.
+  // onFinished (optional) fires once typing settles, whether it completed
+  // naturally or was cut short. The returned entry exposes .stopTyping()
+  // so a caller can freeze it early.
+  function appendAssistantTypewriter(text, onFinished) {
+    const id = 'm' + (++idCounter);
+    const row = document.createElement('div');
+    row.className = 'msg-row assistant';
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble assistant';
+    bubble.dataset.msgId = id;
+    row.appendChild(bubble);
+    jChatMessages.appendChild(row);
+    scrollChatToBottom();
+
+    const entry = { id: id, role: 'assistant', text: text, rowEl: row, bubbleEl: bubble, time: new Date(), edited: false };
+    messages.push(entry);
+
+    entry.stopTyping = typeWriterEffect(bubble, text, function (shownText) {
+      entry.text = shownText; // if cut short, only the shown portion is kept
+      bubble.appendChild(buildMetaSpan(entry));
+      attachLongPress(bubble);
+      scrollChatToBottom();
+      if (onFinished) onFinished();
+    });
+
+    return entry;
+  }
+
+  function appendErrorBubble(text) {
+    const row = document.createElement('div');
+    row.className = 'msg-row assistant';
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble assistant error';
+    bubble.appendChild(document.createTextNode(text));
+
+    const timeSpan = document.createElement('span');
+    timeSpan.className = 'msg-meta-inline';
+    const t = document.createElement('span');
+    t.className = 'meta-time';
+    t.textContent = formatClockTime(new Date());
+    timeSpan.appendChild(t);
+    bubble.appendChild(timeSpan);
+
+    row.appendChild(bubble);
+    jChatMessages.appendChild(row);
+    scrollChatToBottom();
+  }
+
+  function clearComposer() {
+    jTextInput.value = '';
+    jTextInput.dispatchEvent(new Event('input'));
+  }
+
+  /* =========================================================
+     GEMINI REQUEST — always derives contents fresh from `messages`,
+     so edits/regeneration never need manual history surgery.
+     ========================================================= */
+  const MIN_THINKING_MS = 800; // breathing circle stays up at least this long
+
+  async function requestJarvisReply() {
+    const mySessionId = currentChatId;
+    const thinkingRow = appendThinkingIndicator();
+    const startedAt = Date.now();
+    const triggeringEntry = messages[messages.length - 1]; // the user turn this call is answering
+    const triggeringText = triggeringEntry ? triggeringEntry.text : '';
+
+    let cut = false;
+
+    function isChatStillOpen() {
+      return mySessionId === currentChatId;
+    }
+    function releaseLiveGen() {
+      if (activeLiveGen && activeLiveGen.chatId === mySessionId) activeLiveGen = null;
+    }
+
+    // Registered as the interruptible handle for THIS chat. A new message
+    // sent into the same chat calls .cut() below, freezing whatever's on
+    // screen right now. If the user navigates to a different chat instead,
+    // this handle is simply detached elsewhere and never touched again —
+    // this request just keeps running and lands in the background.
+    activeLiveGen = {
+      chatId: mySessionId,
+      cut: function () {
+        cut = true;
+        if (thinkingRow.parentNode) thinkingRow.remove();
+      }
+    };
+
+    async function settleThinking() {
+      if (isChatStillOpen()) {
+        const remaining = MIN_THINKING_MS - (Date.now() - startedAt);
+        if (remaining > 0) await new Promise(function (res) { setTimeout(res, remaining); });
+      }
+      if (thinkingRow.parentNode) thinkingRow.remove();
+    }
+
+    // Backup only: plain keyword/regex intent detection, used solely when
+    // the model itself can't be reached (no key, or the request failed).
+    // The model's own semantic understanding is always tried first.
+    async function fallbackLocalIntent() {
+      const playQuery = parsePlayCommand(triggeringText);
+      const controlCmd = playQuery ? null : parsePlaybackControl(triggeringText);
+      if (playQuery) { await handlePlayCommand(playQuery); return true; }
+      if (controlCmd === 'pause') { doPauseMusic(); return true; }
+      if (controlCmd === 'resume') { doResumeMusic(); return true; }
+      if (controlCmd === 'stop') { doStopMusic(); return true; }
+      return false;
+    }
+
+    // Delivers a finished text reply: live with the typewriter if this
+    // chat is still open and wasn't cut off, or silently into that chat's
+    // background history if the user has since navigated away from it.
+    function deliverReply(text) {
+      if (cut) { releaseLiveGen(); return; }
+      if (isChatStillOpen()) {
+        const entry = appendAssistantTypewriter(text, releaseLiveGen);
+        if (activeLiveGen && activeLiveGen.chatId === mySessionId) {
+          activeLiveGen.cut = function () {
+            cut = true;
+            entry.stopTyping();
+          };
+        }
+      } else {
+        releaseLiveGen();
+        appendBackgroundReply(mySessionId, text);
+      }
+    }
+
+    if (!GEMINI_API_KEYS[0] || GEMINI_API_KEYS[0] === 'YOUR_GEMINI_API_KEY_HERE') {
+      await settleThinking();
+      const handled = await fallbackLocalIntent();
+      if (handled) {
+        releaseLiveGen();
+      } else {
+        deliverReply("I don't have a Gemini API key configured yet, sir. Add your key in the script (GEMINI_API_KEYS) and I'll be fully operational.");
+      }
+      return;
+    }
+
+    try {
+      const contents = messages
+        .filter(function (m) { return !m.failed; })
+        .map(function (m) {
+          return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] };
+        });
+
+      const response = await callGeminiWithFailover({
+        system_instruction: { parts: [{ text: JARVIS_SYSTEM_PROMPT }] },
+        contents: contents,
+        tools: JARVIS_TOOLS,
+        generationConfig: {
+          temperature: 0.85,
+          maxOutputTokens: 1024
+        }
+      });
+
+      const data = await response.json();
+      const candidate = data && data.candidates && data.candidates[0];
+      const parts = (candidate && candidate.content && candidate.content.parts) || [];
+
+      // Primary path: the model itself decided, from natural-language
+      // understanding of the whole message, that a real action is needed.
+      const functionCallPart = parts.find(function (p) { return p.functionCall; });
+
+      if (functionCallPart) {
+        const fnName = functionCallPart.functionCall.name;
+        const fnArgs = functionCallPart.functionCall.args || {};
+        await settleThinking();
+
+        if (fnName === 'play_song') {
+          // App layer kicks in only now, as backup: fuzzy-matches the
+          // model's extracted query against the songs actually imported.
+          const query = String(fnArgs.query || '').trim() || triggeringText;
+          await handlePlayCommand(query);
+          releaseLiveGen();
+        } else if (fnName === 'pause_music') {
+          doPauseMusic();
+          releaseLiveGen();
+        } else if (fnName === 'resume_music') {
+          doResumeMusic();
+          releaseLiveGen();
+        } else if (fnName === 'stop_music') {
+          doStopMusic();
+          releaseLiveGen();
+        } else if (fnName === 'select_song_option') {
+          const chosen = resolvePendingSelection(fnArgs.selection);
+          if (chosen) {
+            pendingMatches = null;
+            playSong(chosen);
+            deliverReply('Playing "' + chosen.name + '", sir.');
+          } else {
+            deliverReply("I'm not sure which one you meant, sir — could you say the name, or \"the first\" / \"the second\"?");
+          }
+        } else {
+          deliverReply("I tried to reach for a capability I don't actually have yet, sir.");
+        }
+        return;
+      }
+
+      const reply = parts.length
+        ? parts.map(function (p) { return p.text || ''; }).join('')
+        : "I'm sorry, sir — I didn't catch a usable response there. Could you try again?";
+
+      await settleThinking();
+      deliverReply(reply);
+
+    } catch (err) {
+      console.error('Jarvis / Gemini error:', err);
+      if (triggeringEntry) triggeringEntry.failed = true;
+      await settleThinking();
+
+      const handled = await fallbackLocalIntent();
+      if (handled) {
+        releaseLiveGen();
+      } else if (err && err.message === 'ALL_GEMINI_KEYS_EXHAUSTED') {
+        deliverReply("It appears today's allotted capacity has been exhausted, sir. I'll be back to full operation once it resets.");
+      } else if (isChatStillOpen() && !cut) {
+        const detail = err && err.message ? err.message : 'unknown error';
+        appendErrorBubble("I ran into a connection issue reaching my systems, sir. (" + detail + ") Please check the API key and network, then try again.");
+        releaseLiveGen();
+      } else {
+        releaseLiveGen();
+      }
+    }
+  }
+
+  async function handleSend() {
+    const text = jTextInput.value.trim();
+    if (!text) return;
+
+    // A reply is still visibly generating/typing in THIS chat — sending a
+    // new message cuts it off exactly where it's at, right now.
+    if (activeLiveGen && activeLiveGen.chatId === currentChatId) {
+      activeLiveGen.cut();
+    }
+
+    appendMessage('user', text);
+    clearComposer();
+    await requestJarvisReply();
+  }
+
+  jSendBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    handleSend();
+  });
+
+  // Expose for the Enter-key handler wired up earlier in the file.
+  window.sendToJarvis = handleSend;
+
+  /* =========================================================
+     CUSTOM TOAST
+     ========================================================= */
+  let toastTimer = null;
+  function showToast(text) {
+    appToastText.textContent = text;
+    appToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      appToast.classList.remove('show');
+    }, 1600);
+  }
+
+  /* =========================================================
+     LONG-PRESS -> CONTEXT MENU
+     ========================================================= */
+  const LONG_PRESS_MS = 420;
+  const MOVE_CANCEL_PX = 10;
+
+  function attachLongPress(bubbleEl) {
+    let timer = null;
+    let startX = 0, startY = 0;
+
+    function start(e) {
+      if (bubbleEl.getAttribute('contenteditable') === 'true') return;
+      const p = e.touches ? e.touches[0] : e;
+      startX = p.clientX; startY = p.clientY;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        openContextMenu(bubbleEl);
+      }, LONG_PRESS_MS);
+    }
+    function move(e) {
+      const p = e.touches ? e.touches[0] : e;
+      if (Math.abs(p.clientX - startX) > MOVE_CANCEL_PX || Math.abs(p.clientY - startY) > MOVE_CANCEL_PX) {
+        clearTimeout(timer);
+      }
+    }
+    function cancel() { clearTimeout(timer); }
+
+    bubbleEl.addEventListener('pointerdown', start);
+    bubbleEl.addEventListener('pointermove', move);
+    bubbleEl.addEventListener('pointerup', cancel);
+    bubbleEl.addEventListener('pointerleave', cancel);
+    bubbleEl.addEventListener('pointercancel', cancel);
+    bubbleEl.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      openContextMenu(bubbleEl);
+    });
+  }
+
+  function positionContextMenu(bubbleEl, role) {
+    const rect = bubbleEl.getBoundingClientRect();
+    const margin = 10;
+
+    contextMenu.style.visibility = 'hidden';
+    contextMenu.classList.add('open');
+    const menuRect = contextMenu.getBoundingClientRect();
+    contextMenu.classList.remove('open');
+    contextMenu.style.visibility = '';
+
+    let placeAbove = false;
+    let top = rect.bottom + margin;
+    if (top + menuRect.height > window.innerHeight - 16) {
+      top = rect.top - menuRect.height - margin;
+      placeAbove = true;
+    }
+
+    const RIGHT_FLOAT_GAP = 26; // keeps the menu visibly detached from the screen's right edge
+
+    let left;
+    if (role === 'user') {
+      left = rect.right - menuRect.width;
+      left = Math.min(left, window.innerWidth - menuRect.width - RIGHT_FLOAT_GAP);
+      contextMenu.style.transformOrigin = placeAbove ? 'bottom right' : 'top right';
+    } else {
+      left = rect.left;
+      contextMenu.style.transformOrigin = placeAbove ? 'bottom left' : 'top left';
+    }
+
+    left = Math.max(12, Math.min(left, window.innerWidth - menuRect.width - 12));
+    top = Math.max(12, Math.min(top, window.innerHeight - menuRect.height - 12));
+
+    contextMenu.style.left = left + 'px';
+    contextMenu.style.top = top + 'px';
+  }
+
+  function openContextMenu(bubbleEl) {
+    const entry = messages.find(function (m) { return m.id === bubbleEl.dataset.msgId; });
+    if (!entry) return;
+
+    activeContextEntry = entry;
+    contextTimestamp.textContent = formatTimestamp(entry.time);
+    contextEditItem.style.display = entry.role === 'user' ? 'flex' : 'none';
+
+    positionContextMenu(bubbleEl, entry.role);
+
+    bubbleEl.classList.add('context-active');
+    contextBackdrop.classList.add('open');
+    contextMenu.classList.add('open');
+  }
+
+  function closeContextMenu() {
+    contextMenu.classList.remove('open');
+    contextBackdrop.classList.remove('open');
+    if (activeContextEntry) {
+      activeContextEntry.bubbleEl.classList.remove('context-active');
+    }
+    activeContextEntry = null;
+  }
+
+  contextBackdrop.addEventListener('click', closeContextMenu);
+
+  contextMenu.querySelectorAll('.msg-context-item').forEach(function (item) {
+    item.addEventListener('click', function () {
+      const action = item.dataset.action;
+      const entry = activeContextEntry;
+      closeContextMenu();
+      if (!entry) return;
+
+      if (action === 'copy') doCopy(entry.text);
+      else if (action === 'select') doSelectText(entry.bubbleEl);
+      else if (action === 'edit') doEdit(entry);
+      else if (action === 'share') doShare(entry.text);
+    });
+  });
+
+  /* =========================================================
+     ACTIONS: copy / select / share / edit + regenerate
+     ========================================================= */
+  function copyTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* no-op */ }
+    document.body.removeChild(ta);
+  }
+
+  function doCopy(text) {
+    copyTextToClipboard(text).then(function () {
+      showToast('Copied');
+    });
+  }
+
+  function doSelectText(bubbleEl) {
+    bubbleEl.classList.add('selectable');
+    const range = document.createRange();
+    range.selectNodeContents(bubbleEl);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  // Clicking elsewhere clears any lingering manual text-selection mode.
+  document.addEventListener('pointerdown', function (e) {
+    document.querySelectorAll('.msg-bubble.selectable').forEach(function (b) {
+      if (!b.contains(e.target)) b.classList.remove('selectable');
+    });
+  });
+
+  function doShare(text) {
+    if (navigator.share) {
+      navigator.share({ text: text }).catch(function () { /* user cancelled — ignore */ });
+    } else {
+      fallbackCopy(text);
+      showToast('Sharing not supported — copied instead');
+    }
+  }
+
+  function placeCaretAtEnd(el) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  function doEdit(entry) {
+    const bubble = entry.bubbleEl;
+    let finished = false;
+    let cancelled = false;
+
+    // Drop to plain text for editing; the meta span (timestamp/Edited tag)
+    // is stripped out here and rebuilt fresh once editing finishes.
+    bubble.textContent = entry.text;
+
+    bubble.classList.add('editing');
+    bubble.setAttribute('contenteditable', 'true');
+    bubble.setAttribute('tabindex', '0');
+    bubble.spellcheck = false;
+    bubble.focus();
+    placeCaretAtEnd(bubble);
+
+    function cleanup() {
+      bubble.removeEventListener('keydown', onKeydown);
+      bubble.removeEventListener('blur', onBlur);
+      bubble.removeAttribute('contenteditable');
+      bubble.removeAttribute('tabindex');
+      bubble.classList.remove('editing');
+    }
+
+    function finalize() {
+      if (finished) return;
+      finished = true;
+      cleanup();
+
+      if (cancelled) {
+        bubble.textContent = entry.text;
+        bubble.appendChild(buildMetaSpan(entry));
+        return;
+      }
+      const newText = bubble.textContent.trim();
+      if (newText && newText !== entry.text) {
+        commitEdit(entry, newText);
+      } else {
+        bubble.textContent = entry.text;
+        bubble.appendChild(buildMetaSpan(entry));
+      }
+    }
+
+    function onKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        bubble.blur();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        cancelled = true;
+        bubble.blur();
+      }
+    }
+    function onBlur() { finalize(); }
+
+    bubble.addEventListener('keydown', onKeydown);
+    bubble.addEventListener('blur', onBlur);
+  }
+
+  async function commitEdit(entry, newText) {
+    entry.text = newText;
+    entry.edited = true;
+    entry.time = new Date(); // the "Edited" tag shows this new edit time
+    entry.bubbleEl.textContent = newText;
+    entry.bubbleEl.appendChild(buildMetaSpan(entry));
+
+    const idx = messages.findIndex(function (m) { return m.id === entry.id; });
+    if (idx === -1) return;
+
+    // Editing forks the conversation here — a still-generating/typing
+    // reply to what used to follow gets cut off right where it's at.
+    if (activeLiveGen && activeLiveGen.chatId === currentChatId) {
+      activeLiveGen.cut();
+    }
+
+    // Everything that followed the edit point (including the old AI
+    // answer) is discarded.
+    while (messages.length > idx + 1) {
+      const removed = messages.pop();
+      removed.rowEl.remove();
+    }
+
+    await requestJarvisReply();
+  }
+
+})();
+</script>
+
+</body>
+</html>
